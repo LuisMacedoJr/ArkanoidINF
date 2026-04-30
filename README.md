@@ -1,4 +1,4 @@
-# Zinf
+# ArkanoidINF
 
 
 
@@ -6,9 +6,10 @@ Autoria:
 
 \- Luis Henrique Macedo Jr: Código e manutenção do repositório
 
-\- Gabriel da Luz de Souza: Arte e conceito
 
+Como compilar:
 
+Em uma máquina Linux com o raylib configurado, rode o script build.sh.
 
 
 

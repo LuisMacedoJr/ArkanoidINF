@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "variaveis_globais.h"
 #include "estruturas.h"
+#include "jogador.h"
 
 //Funcoes relacionadas ao ataque com chicote
 
@@ -27,7 +28,10 @@ void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS]);
 
 bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala bala, int numeroDeObstaculos, char tipoObstaculo);
 
-void MovimentaBala (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos);
+bool ChecaColisaoBalaJogador (struct Bala bala, struct Player jogador);
+
+
+void MovimentaBala (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos, struct Player *jogador);
 
 void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player *player);
 

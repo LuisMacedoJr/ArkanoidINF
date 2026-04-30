@@ -48,7 +48,7 @@ void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[])
 
 
 
-    //Inicialização da seed
+    //Inicializaï¿½ï¿½o da seed
     srand(time(NULL));
 
     //Cria a matriz contendo as posicoes iniciais do jogo, com P = parede, J = jogador
@@ -69,7 +69,7 @@ void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[])
     int numeroDeMonstrosVivos = numeroDeMonstros;
 
 
-    //Criação das texturas
+    //Criaï¿½ï¿½o das texturas
     Texture2D TexturaPlayer = LoadTexture("textures/player/player.png");
     Texture2D TexturaMonstro = LoadTexture("textures/monstros/snake.png");
     Texture2D TexturaChao = LoadTexture("textures/ground.png");
@@ -140,7 +140,7 @@ void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[])
         }
 
 
-        //Detecção de colisão com vida
+        //Detecï¿½ï¿½o de colisï¿½o com vida
         if(ChecaColisaoPlayerObstaculos(obstaculos, player, numeroDeObstaculos, player.orientacao, 'V'))
         {
             player.vidas++;
@@ -252,7 +252,7 @@ void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[])
         DesenhaJogador(&player,TexturaPlayer);
         DesenhaMonstro(monstros, TexturaMonstro, numeroDeMonstros);
         DesenhaBalas(balas);
-        DesenhaFeno(fenos, TexturaFeno, MAXIMODEFENOS);
+        // DesenhaFeno(fenos, TexturaFeno, MAXIMODEFENOS);
 
         if(jogo->modoDeJogo == PAUSE)
         {
@@ -278,7 +278,7 @@ void ModoTelaInicial(struct Jogo *jogo)
         }
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaTitulo();
 
         EndDrawing(); //Finaliza o ambiente de desenho na tela
@@ -322,7 +322,7 @@ void ModoMenuInicial(struct Jogo *jogo)
 
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaSeta(seta);
         DesenhaOpcoesMenuInicial();
 
@@ -350,7 +350,7 @@ void ModoEntreNiveis(struct Jogo *jogo, struct Jogo jogosSalvos[])
 
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaTelaEntreNiveis(*jogo);
 
         EndDrawing(); //Finaliza o ambiente de desenho na tela
@@ -396,7 +396,7 @@ void ModoSelecionaJogo(struct Jogo *jogo, int modo, struct Jogo jogosSalvos[])
 
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaSeta(seta);
         DesenhaSaves(jogosSalvos);
 
@@ -441,7 +441,7 @@ void ModoSelecionaNome(struct Jogo *jogo)
 
             // Atualiza o que eh mostrado na tela a partir do estado do jogo
             BeginDrawing(); //Inicia o ambiente de desenho na tela
-            ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+            ClearBackground(WHITE); //Limpa a tela e define cor de fundo
 
             DesenhaNome(*jogo);
 
@@ -467,7 +467,7 @@ void ModoGameOver(struct Jogo *jogo, struct Score ranking[])
 
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaGameOver();
 
         EndDrawing(); //Finaliza o ambiente de desenho na tela
@@ -491,7 +491,7 @@ void ModoRanking(struct Jogo *jogo, struct Score ranking[])
 
         // Atualiza o que eh mostrado na tela a partir do estado do jogo
         BeginDrawing(); //Inicia o ambiente de desenho na tela
-        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        ClearBackground(WHITE); //Limpa a tela e define cor de fundo
         DesenhaScores(ranking);
 
 

@@ -121,7 +121,7 @@ void CriaObstaculos (char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struc
 
 }
 
-//Função que cria bolas de feno para serem usadas mais tarde
+//Funï¿½ï¿½o que cria bolas de feno para serem usadas mais tarde
 void CriaFeno(struct Feno fenos[]) {
     int i;
     for(i=0;i<MAXIMODEFENOS;i++) {
@@ -135,7 +135,7 @@ void CriaFeno(struct Feno fenos[]) {
     }
 }
 
-//Função que desenha os fenos
+//Funï¿½ï¿½o que desenha os fenos
 void DesenhaFeno(struct Feno feno[], Texture2D fenoTexture, int numeroDeFenos) {
     int i;
     for(i=0;i<numeroDeFenos;i++) {
@@ -146,27 +146,27 @@ void DesenhaFeno(struct Feno feno[], Texture2D fenoTexture, int numeroDeFenos) {
     }
 }
 
-//Função que atualiza diversas coisas em relação à struct feno, como sua posição, angulo, timer, etc.
+//Funï¿½ï¿½o que atualiza diversas coisas em relaï¿½ï¿½o ï¿½ struct feno, como sua posiï¿½ï¿½o, angulo, timer, etc.
 void AtualizaFeno(struct Feno feno[], int numeroDeFenos) {
     int i;
     for(i=0;i<numeroDeFenos;i++) {
-        //Checar se o timer está abaixo de 0 e se o feno está fora da tela
+        //Checar se o timer estï¿½ abaixo de 0 e se o feno estï¿½ fora da tela
         if(feno[i].timer < 0 && !feno[i].naTela) {
-            //Se sim, colocá-lo na tela e resetar o timer
+            //Se sim, colocï¿½-lo na tela e resetar o timer
             feno[i].naTela = true;
             feno[i].hitbox.x = i%2*LARGURA;
             feno[i].hitbox.y = rand()%(ALTURA-50) + 25;
             feno[i].timer = rand()%1500;
         } else {
-            //Se não, diminuir o timer
+            //Se nï¿½o, diminuir o timer
             feno[i].timer--;
         }
 
-        //Checar se o feno está fora da tela
+        //Checar se o feno estï¿½ fora da tela
         if(feno[i].hitbox.x > LARGURA+50 || feno[i].hitbox.x < -50)
             feno[i].naTela = false;
 
-        //Mover o feno se ele estiver visível
+        //Mover o feno se ele estiver visï¿½vel
         if(feno[i].naTela) {
             if(i%2 == 0) {
                 feno[i].hitbox.x += 7;
@@ -178,7 +178,7 @@ void AtualizaFeno(struct Feno feno[], int numeroDeFenos) {
             }
         }
 
-        //Rotacionar o feno se ele estiver visível
+        //Rotacionar o feno se ele estiver visï¿½vel
         if(feno[i].naTela) {
             if(feno[i].angulo > 360)
                 feno[i].angulo = 0;
@@ -187,7 +187,7 @@ void AtualizaFeno(struct Feno feno[], int numeroDeFenos) {
     }
 }
 
-//Desenha o mapa de acordo com o array de obstaculos previamente preenchido, também chama a função AtualizaTimerAnimacaoVida
+//Desenha o mapa de acordo com o array de obstaculos previamente preenchido, tambï¿½m chama a funï¿½ï¿½o AtualizaTimerAnimacaoVida
 void DesenhaMapa(struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, Texture2D paredeTexture, Texture2D vidaTexture, Texture2D chicoteTexture, Texture2D balasTexture)
 {
     int i;
@@ -217,8 +217,8 @@ void DesenhaMapa(struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELU
     }
 }
 
-//Diminui o timer de animação da vida pelo tempo passado entre o ultimo frame e o atual. Se o valor ficar abaixo de 0, reseta para o inverso do fps e aumenta o contador de frames. Basicamente
-//timer representa o tempo que deve passar entre cada frame da animação, por isso que quando o tempo passado for maior do que o timer, ele é resetado e aumenta o contador de frames.
+//Diminui o timer de animaï¿½ï¿½o da vida pelo tempo passado entre o ultimo frame e o atual. Se o valor ficar abaixo de 0, reseta para o inverso do fps e aumenta o contador de frames. Basicamente
+//timer representa o tempo que deve passar entre cada frame da animaï¿½ï¿½o, por isso que quando o tempo passado for maior do que o timer, ele ï¿½ resetado e aumenta o contador de frames.
 void AtualizaTimerAnimacaoVida(struct Obstaculo obstaculos[], int id)
 {
     obstaculos[id].vidaTimerAnimacao -= GetFrameTime();
@@ -235,10 +235,7 @@ void DesenhaChao(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ],Texture2D 
     int i, j;
     for(i=0; i<ALTURA/CELULAMATRIZ; i++)
         for(j=0; j<LARGURA/CELULAMATRIZ; j++)
-            DrawTextureV(textureChao,(Vector2)
-        {
-            j*CELULAMATRIZ,(i)*CELULAMATRIZ + ALTURABARRASTATUS
-        },WHITE);
+            DrawRectangle(j*CELULAMATRIZ,(i)*CELULAMATRIZ + ALTURABARRASTATUS, CELULAMATRIZ, CELULAMATRIZ, WHITE);
 
 }
 

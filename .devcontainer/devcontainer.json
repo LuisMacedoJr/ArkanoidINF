@@ -1,0 +1,7 @@
+{
+        "name": "Zinf Game Dev",
+        "build": {
+                "dockerfile": "Dockerfile",
+                "context": "."
+        }
+}

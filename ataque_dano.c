@@ -11,8 +11,9 @@
 #include "monstros.h"
 #include "estruturas.h"
 
-//Funcao que posiciona o chicote a frente do jogador
-void AtacaChicote(struct Player player, struct Chicote *chicote) {
+// Funcao que posiciona o chicote a frente do jogador
+void AtacaChicote(struct Player player, struct Chicote *chicote)
+{
     if (player.armaAtual == 'C')
     {
         float comprimentoChicote = 50;
@@ -25,7 +26,7 @@ void AtacaChicote(struct Player player, struct Chicote *chicote) {
         case 'U':
             chicote->hitbox.width = larguraChicote;
             chicote->hitbox.height = comprimentoChicote;
-            chicote->hitbox.x = player.hitbox.x + player.hitbox.width/2 - chicote->hitbox.width/2;
+            chicote->hitbox.x = player.hitbox.x + player.hitbox.width / 2 - chicote->hitbox.width / 2;
             chicote->hitbox.y = player.hitbox.y - chicote->hitbox.height;
             chicote->orientacao = 'V';
             break;
@@ -33,13 +34,13 @@ void AtacaChicote(struct Player player, struct Chicote *chicote) {
             chicote->hitbox.width = comprimentoChicote;
             chicote->hitbox.height = larguraChicote;
             chicote->hitbox.x = player.hitbox.x - chicote->hitbox.width;
-            chicote->hitbox.y = player.hitbox.y + player.hitbox.height/2 - chicote->hitbox.height/2;
+            chicote->hitbox.y = player.hitbox.y + player.hitbox.height / 2 - chicote->hitbox.height / 2;
             chicote->orientacao = 'H';
             break;
         case 'D':
             chicote->hitbox.width = larguraChicote;
             chicote->hitbox.height = comprimentoChicote;
-            chicote->hitbox.x = player.hitbox.x + player.hitbox.width/2 - chicote->hitbox.width/2;
+            chicote->hitbox.x = player.hitbox.x + player.hitbox.width / 2 - chicote->hitbox.width / 2;
             chicote->hitbox.y = player.hitbox.y + chicote->hitbox.height;
             chicote->orientacao = 'V';
             break;
@@ -47,35 +48,34 @@ void AtacaChicote(struct Player player, struct Chicote *chicote) {
             chicote->hitbox.width = comprimentoChicote;
             chicote->hitbox.height = larguraChicote;
             chicote->hitbox.x = player.hitbox.x + chicote->hitbox.width;
-            chicote->hitbox.y = player.hitbox.y + player.hitbox.height/2 - chicote->hitbox.height/2;
+            chicote->hitbox.y = player.hitbox.y + player.hitbox.height / 2 - chicote->hitbox.height / 2;
             chicote->orientacao = 'H';
             break;
         }
     }
-
 }
 
-//funcao que desenha o chicote previamente posicionado
+// funcao que desenha o chicote previamente posicionado
 void DesenhaChicote(struct Chicote chicote, Texture2D chicoteAttackTexture)
 {
     if (chicote.ataque)
     {
-        if(chicote.orientacao == 'H')
-            DrawTextureRec(chicoteAttackTexture,(Rectangle) {0,0,50,50},(Vector2) {chicote.hitbox.x-5,chicote.hitbox.y-15}, WHITE);
-        if(chicote.orientacao == 'V')
-            DrawTextureRec(chicoteAttackTexture,(Rectangle) {50,0,50,50},(Vector2) {chicote.hitbox.x-15,chicote.hitbox.y-4}, WHITE);
+        if (chicote.orientacao == 'H')
+            DrawTextureRec(chicoteAttackTexture, (Rectangle){0, 0, 50, 50}, (Vector2){chicote.hitbox.x - 5, chicote.hitbox.y - 15}, WHITE);
+        if (chicote.orientacao == 'V')
+            DrawTextureRec(chicoteAttackTexture, (Rectangle){50, 0, 50, 50}, (Vector2){chicote.hitbox.x - 15, chicote.hitbox.y - 4}, WHITE);
     }
 }
 
-//Funcao que checa colisao entre a hitbox do chicote e dos monstros. Se sim, decrementa vida do monstro e aplica knockback no mesmo
-bool ChecaColisaoChicoteMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Chicote *chicote, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Player *player)
+// Funcao que checa colisao entre a hitbox do chicote e dos monstros. Se sim, decrementa vida do monstro e aplica knockback no mesmo
+bool ChecaColisaoChicoteMonstros(struct Monstro monstros[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], struct Chicote *chicote, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeObstaculos, struct Player *player)
 {
 
     int i;
     bool colisao = false;
     Rectangle hitbox = chicote->hitbox;
 
-    for (i = 0; i < numeroDeMonstros; i ++)
+    for (i = 0; i < numeroDeMonstros; i++)
     {
         if (monstros[i].vivo)
         {
@@ -106,9 +106,8 @@ bool ChecaColisaoChicoteMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*
     return colisao;
 }
 
-
-//Aplica knockback no player, definido de acordo com a forca do monstro
-void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos)
+// Aplica knockback no player, definido de acordo com a forca do monstro
+void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeObstaculos)
 {
 
     int i;
@@ -116,7 +115,7 @@ void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obsta
     int direcao;
     bool houveMovimento = false;
 
-    if((monstro.hitbox.x + monstro.hitbox.width/2 >= player->hitbox.x + player->hitbox.width - player->velocidadeMovimento) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
+    if ((monstro.hitbox.x + monstro.hitbox.width / 2 >= player->hitbox.x + player->hitbox.width - player->velocidadeMovimento) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
     {
         for (i = 0; i < forca; i++)
         {
@@ -124,33 +123,30 @@ void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obsta
         }
         houveMovimento = true;
     }
-    if((monstro.hitbox.x  + monstro.hitbox.width/2 - player->velocidadeMovimento <= player->hitbox.x) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
+    if ((monstro.hitbox.x + monstro.hitbox.width / 2 - player->velocidadeMovimento <= player->hitbox.x) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaPlayer('R', obstaculos, player, numeroDeObstaculos);
         }
         houveMovimento = true;
-
     }
 
-    if((monstro.hitbox.y + monstro.hitbox.height/2 - player->velocidadeMovimento <= player->hitbox.y) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
+    if ((monstro.hitbox.y + monstro.hitbox.height / 2 - player->velocidadeMovimento <= player->hitbox.y) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaPlayer('D', obstaculos, player, numeroDeObstaculos);
         }
         houveMovimento = true;
-
     }
-    if((monstro.hitbox.y + monstro.hitbox.height/2 >= player->hitbox.y + player->hitbox.height - player->velocidadeMovimento) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
+    if ((monstro.hitbox.y + monstro.hitbox.height / 2 >= player->hitbox.y + player->hitbox.height - player->velocidadeMovimento) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaPlayer('U', obstaculos, player, numeroDeObstaculos);
         }
         houveMovimento = true;
-
     }
 
     if (!houveMovimento)
@@ -186,27 +182,23 @@ void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obsta
             break;
         }
     }
-
-
-
-
 }
 
-//Aplica knockback no monstro
-void KnockbackMonstro(struct Chicote chicote, struct Monstro *monstro, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player player)
+// Aplica knockback no monstro
+void KnockbackMonstro(struct Chicote chicote, struct Monstro *monstro, struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeMonstros, struct Player player)
 {
 
     int i;
     int forca = 25;
 
-    if((player.hitbox.x >= monstro->hitbox.x + monstro->hitbox.width - monstro->velocidadeMovimento) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
+    if ((player.hitbox.x >= monstro->hitbox.x + monstro->hitbox.width - monstro->velocidadeMovimento) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaMonstro('L', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
         }
     }
-    if((player.hitbox.x  + player.hitbox.width - monstro->velocidadeMovimento <= monstro->hitbox.x) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
+    if ((player.hitbox.x + player.hitbox.width - monstro->velocidadeMovimento <= monstro->hitbox.x) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
     {
         for (i = 0; i < forca; i++)
         {
@@ -214,25 +206,23 @@ void KnockbackMonstro(struct Chicote chicote, struct Monstro *monstro, struct Ob
         }
     }
 
-    if((player.hitbox.y + player.hitbox.height - monstro->velocidadeMovimento <= monstro->hitbox.y) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
+    if ((player.hitbox.y + player.hitbox.height - monstro->velocidadeMovimento <= monstro->hitbox.y) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaMonstro('D', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
         }
     }
-    if((player.hitbox.y >= monstro->hitbox.y + monstro->hitbox.height - monstro->velocidadeMovimento) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
+    if ((player.hitbox.y >= monstro->hitbox.y + monstro->hitbox.height - monstro->velocidadeMovimento) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
     {
         for (i = 0; i < forca; i++)
         {
             MovimentaMonstro('U', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
         }
     }
-
 }
 
-
-//Inicializa o array de balas
+// Inicializa o array de balas
 void CriaBalas(struct Bala balas[MAXIMODEBALAS])
 {
     int i;
@@ -240,18 +230,18 @@ void CriaBalas(struct Bala balas[MAXIMODEBALAS])
     for (i = 0; i < MAXIMODEBALAS; i++)
     {
         balas[i].ataque = false;
-        balas[i].velocidadeBala = 15;
+        balas[i].velocidadeBala.y = -VELOCIDADEBALA;
+        balas[i].velocidadeBala.x = VELOCIDADEBALA;
     }
-
 }
 
-//Funcao que atira e posiciona uma bala dentro do array de balas
+// Funcao que atira e posiciona uma bala dentro do array de balas
 void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS])
 {
     bool atirou = false;
 
     int i;
-    if (!player->atirando && player->municao > 0)
+    if (!player->atirando)
     {
 
         for (i = 0; i < MAXIMODEBALAS; i++)
@@ -259,8 +249,8 @@ void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS])
 
             if (!balas[i].ataque && !atirou)
             {
-                float comprimentoBala = 25;
-                float larguraBala = 10;
+                float comprimentoBala = TAMANHOBALA;
+                float larguraBala = TAMANHOBALA;
 
                 balas[i].ataque = true;
 
@@ -269,47 +259,44 @@ void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS])
                 player->timerTiro = 300;
                 player->municao -= 1;
 
-                switch (player->orientacao)
-                {
-                case 'U':
-                    balas[i].orientacao = 'U';
-                    balas[i].hitbox.width = larguraBala;
-                    balas[i].hitbox.height = comprimentoBala;
-                    balas[i].hitbox.x = player->hitbox.x + player->hitbox.width/2 - balas[i].hitbox.width/2;
-                    balas[i].hitbox.y = player->hitbox.y - balas[i].hitbox.height;
-                    break;
-                case 'L':
-                    balas[i].orientacao = 'L';
-                    balas[i].hitbox.width = comprimentoBala;
-                    balas[i].hitbox.height = larguraBala;
-                    balas[i].hitbox.x = player->hitbox.x - balas[i].hitbox.width;
-                    balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
-                    break;
-                case 'D':
-                    balas[i].orientacao = 'D';
-                    balas[i].hitbox.width = larguraBala;
-                    balas[i].hitbox.height = comprimentoBala;
-                    balas[i].hitbox.x = player->hitbox.x + player->hitbox.width/2 - balas[i].hitbox.width/2;
-                    balas[i].hitbox.y = player->hitbox.y + balas[i].hitbox.height;
-                    break;
-                case 'R':
-                    balas[i].orientacao = 'R';
-                    balas[i].hitbox.width = comprimentoBala;
-                    balas[i].hitbox.height = larguraBala;
-                    balas[i].hitbox.x = player->hitbox.x + balas[i].hitbox.width;
-                    balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
-                    break;
-                }
+                // switch (player->orientacao)
+                // {
+                // case 'U':
+                balas[i].orientacao = 'U';
+                balas[i].hitbox.width = larguraBala;
+                balas[i].hitbox.height = comprimentoBala;
+                balas[i].hitbox.x = player->hitbox.x + player->hitbox.width / 2 - balas[i].hitbox.width / 2;
+                balas[i].hitbox.y = player->hitbox.y - balas[i].hitbox.height;
+                //     break;
+                // case 'L':
+                //     balas[i].orientacao = 'L';
+                //     balas[i].hitbox.width = comprimentoBala;
+                //     balas[i].hitbox.height = larguraBala;
+                //     balas[i].hitbox.x = player->hitbox.x - balas[i].hitbox.width;
+                //     balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
+                //     break;
+                // case 'D':
+                //     balas[i].orientacao = 'D';
+                //     balas[i].hitbox.width = larguraBala;
+                //     balas[i].hitbox.height = comprimentoBala;
+                //     balas[i].hitbox.x = player->hitbox.x + player->hitbox.width/2 - balas[i].hitbox.width/2;
+                //     balas[i].hitbox.y = player->hitbox.y + balas[i].hitbox.height;
+                //     break;
+                // case 'R':
+                //     balas[i].orientacao = 'R';
+                //     balas[i].hitbox.width = comprimentoBala;
+                //     balas[i].hitbox.height = larguraBala;
+                //     balas[i].hitbox.x = player->hitbox.x + balas[i].hitbox.width;
+                //     balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
+                //     break;
+                // }
             }
         }
-
     }
-
 }
 
-
 // Checa colisao entre uma bala e as paredes, impedindo sua passagem
-bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala bala, int numeroDeObstaculos, char tipoObstaculo)
+bool ChecaColisaoBalaObstaculos(struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], struct Bala bala, int numeroDeObstaculos, char tipoObstaculo)
 {
     int i;
     bool colisao = false;
@@ -318,14 +305,13 @@ bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRI
     switch (tipoObstaculo)
     {
     case 'P':
-        for (i = 0; i < numeroDeObstaculos; i ++)
+        for (i = 0; i < numeroDeObstaculos; i++)
         {
             if (obstaculos[i].tipo == 'P' && CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
             {
 
                 colisao = true;
                 return colisao;
-
             }
         }
         break;
@@ -334,47 +320,82 @@ bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRI
     }
 
     return colisao;
-
 }
 
+bool ChecaColisaoBalaJogador(struct Bala bala, struct Player jogador)
+{
+    bool colisao = false;
+    Rectangle hitbox = bala.hitbox;
+
+    if (CheckCollisionRecs(hitbox, jogador.hitbox))
+    {
+
+        colisao = true;
+        return colisao;
+    }
+
+    return colisao;
+}
 
 // Movimenta a bala ao longo do cenario
-void MovimentaBala (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos)
+void MovimentaBala(char direcao, struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos, struct Player *jogador)
 {
-    if(ChecaColisaoBalaObstaculos(obstaculos, *bala, numeroDeObstaculos, 'P')
-            || bala->hitbox.y <= ALTURABARRASTATUS + 10
-            || bala->hitbox.y + bala->hitbox.height >= ALTURA + ALTURABARRASTATUS
-            || bala->hitbox.x <= 0
-            || bala->hitbox.x + bala->hitbox.width >= LARGURA)
+    // if(ChecaColisaoBalaObstaculos(obstaculos, *bala, numeroDeObstaculos, 'P')
+    //         // || bala->hitbox.y <= ALTURABARRASTATUS + 10
+    //         // || bala->hitbox.y + bala->hitbox.height >= ALTURA + ALTURABARRASTATUS
+    //         // || bala->hitbox.x <= 0
+    //         // || bala->hitbox.x + bala->hitbox.width >= LARGURA
+    //         )
+    // {
+    //     bala->ataque = false;
+    // }
+    if (bala->hitbox.y <= ALTURABARRASTATUS + 10)
     {
-        bala->ataque = false;
-    }
-    else
-    {
-
-        switch (direcao)
-        {
-        case 'U':
-            bala->hitbox.y -= bala->velocidadeBala;
-            break;
-        case 'D':
-            bala->hitbox.y += bala->velocidadeBala;
-            break;
-        case 'L':
-            bala->hitbox.x -= bala->velocidadeBala;
-            break;
-        case 'R':
-            bala->hitbox.x += bala->velocidadeBala;
-            break;
-        default:
-            break;
-        }
+        bala->velocidadeBala.y *= -1;
     }
 
+    if (bala->hitbox.x <= 0 || bala->hitbox.x + bala->hitbox.width >= LARGURA)
+    {
+        bala->velocidadeBala.x *= -1;
+    }
+
+    if (ChecaColisaoBalaJogador(*bala, *jogador))
+    {
+        bala->velocidadeBala.y *= -1;
+    }
+
+    if (bala->hitbox.y + bala->hitbox.height >= ALTURA + ALTURABARRASTATUS)
+    {
+        jogador->vidas -= 1;
+    }
+
+    // else
+    // {
+    bala->hitbox.y += bala->velocidadeBala.y;
+    bala->hitbox.x += bala->velocidadeBala.x;
+
+    // switch (direcao)
+    // {
+    // case 'U':
+    //     bala->hitbox.y -= bala->velocidadeBala.y;
+    //     break;
+    // case 'D':
+    //     bala->hitbox.y += bala->velocidadeBala.y;
+    //     break;
+    // case 'L':
+    //     bala->hitbox.x -= bala->velocidadeBala.y;
+    //     break;
+    // case 'R':
+    //     bala->hitbox.x += bala->velocidadeBala.x;
+    //     break;
+    // default:
+    //     break;
+    // }
+    // }
 }
 
-//Atualiza status de cada bala no array de balas, afim de checar se a mesma atingiu algum monstro, parede ou saiu do cenario
-void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player *player)
+// Atualiza status de cada bala no array de balas, afim de checar se a mesma atingiu algum monstro, parede ou saiu do cenario
+void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], int numeroDeMonstros, struct Player *player)
 {
     int i;
 
@@ -383,22 +404,20 @@ void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos
         if (balas[i].ataque)
         {
             ChecaColisaoBalaMonstros(monstros, &balas[i], numeroDeMonstros, player);
-            MovimentaBala(balas[i].orientacao, obstaculos, &balas[i], numeroDeObstaculos);
+            MovimentaBala(balas[i].orientacao, obstaculos, &balas[i], numeroDeObstaculos, player);
         }
     }
-
 }
 
-
-//Checa se uma bala atingiu algum monstro, aplica o dano e faz a bala desaparecer
-bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeMonstros, struct Player *player)
+// Checa se uma bala atingiu algum monstro, aplica o dano e faz a bala desaparecer
+bool ChecaColisaoBalaMonstros(struct Monstro monstros[(ALTURA / CELULAMATRIZ) * (LARGURA / CELULAMATRIZ)], struct Bala *bala, int numeroDeMonstros, struct Player *player)
 {
 
     int i;
     bool colisao = false;
     Rectangle hitbox = bala->hitbox;
 
-    for (i = 0; i < numeroDeMonstros; i ++)
+    for (i = 0; i < numeroDeMonstros; i++)
     {
         if (monstros[i].vida > 0)
         {
@@ -407,6 +426,38 @@ bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LA
             case 'M':
                 if (CheckCollisionRecs(hitbox, monstros[i].hitbox) && !monstros[i].stun)
                 {
+                    if (bala->hitbox.y + bala->hitbox.height - VELOCIDADEBALA <= monstros[i].hitbox.y)
+                    {
+                        bala->velocidadeBala.y *= -1;
+                        // printf("Above\n");
+                    }
+
+                    // Check if bala is BELOW the monster
+                    else if (bala->hitbox.y + VELOCIDADEBALA >= monstros[i].hitbox.y + monstros[i].hitbox.height)
+                    {
+                        bala->velocidadeBala.y *= -1;
+                        // printf("Below\n");
+                    }
+
+                    // Check if bala is to the LEFT of the monster
+                    else if (bala->hitbox.x + bala->hitbox.width - VELOCIDADEBALA <= monstros[i].hitbox.x)
+                    {
+                        bala->velocidadeBala.x *= -1;
+                        // printf("Left\n");
+                    }
+
+                    // Check if bala is to the RIGHT of the monster
+                    else if (bala->hitbox.x + VELOCIDADEBALA >= monstros[i].hitbox.x + monstros[i].hitbox.width)
+                    {
+                        bala->velocidadeBala.x *= -1;
+                        // printf("Right\n");
+                    }
+
+                    // printf("Collision!, bala.(x,y) = (%f,%f), bala.(x,y + width/height) = (%f,%f), \nmonstros[i].(x,y) = (%f,%f), monstros[i].(x,y + width/height) = (%f, %f)\n"
+                    //         , bala->hitbox.x, bala->hitbox.y, bala->hitbox.x + bala->hitbox.width, bala->hitbox.y + bala->hitbox.height,
+                    //           monstros[i].hitbox.x, monstros[i].hitbox.y, monstros[i].hitbox.x + monstros[i].hitbox.width, monstros[i].hitbox.y + monstros[i].hitbox.height);
+                    
+                    
                     colisao = true;
                     monstros[i].vida -= 1;
                     if (monstros[i].vida == 0)
@@ -416,7 +467,17 @@ bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LA
                     }
                     monstros[i].stun = true;
                     monstros[i].timerStun = 300;
-                    bala->ataque = false;
+                    
+
+                    // if (bala->hitbox.y + TAMANHOBALA > monstros[i].hitbox.y && bala->hitbox.y < monstros[i].hitbox.y + ALTURABLOCO)
+                    // {
+                    //     bala->velocidadeBala.x *= -1;
+                    // }
+                    // else
+                    // {
+                    //     bala->velocidadeBala.y *= -1;
+                    // }
+                    // bala->ataque = false;
                     return colisao;
                 }
                 break;
@@ -429,9 +490,8 @@ bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LA
     return colisao;
 }
 
-
-//Desenha o array de balas na tela
-void DesenhaBalas (struct Bala balas[MAXIMODEBALAS])
+// Desenha o array de balas na tela
+void DesenhaBalas(struct Bala balas[MAXIMODEBALAS])
 {
     int i;
 
@@ -443,4 +503,3 @@ void DesenhaBalas (struct Bala balas[MAXIMODEBALAS])
         }
     }
 }
-

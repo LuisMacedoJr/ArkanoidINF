@@ -19,7 +19,7 @@ void IniciaJogo(struct Jogo *jogo)
     jogo->modoDeJogo = TELAINICIAL;
     jogo->nivel = 1;
     jogo->score = 0;
-    jogo->vidasDoPlayer = 3;
+    jogo->vidasDoPlayer = 1;
     jogo->municao = 0;
     jogo->armaAtual = 'E';
 }
@@ -454,10 +454,10 @@ void DesenhaNome(struct Jogo jogo)
 void DesenhaTitulo()
 {
 
-    char texto[TAMANHOTEXTO] = {"ZINF"};
+    char texto[TAMANHOTEXTO] = {"ARKANOIDINF"};
     char aperteEnter[TAMANHOTEXTO] = {"Pressione Enter para iniciar"};
 
-    DrawText(texto, 450, 300, 100, BLACK);
+    DrawText(texto, 250, 300, 100, BLACK);
     DrawText(aperteEnter, 210, 500, 50, BLACK);
 
 }
@@ -467,19 +467,19 @@ void DesenhaTitulo()
 void DesenhaBarraStatus(struct Player player, struct Jogo jogo)
 {
 
-    char vidas[TAMANHOTEXTO] = {"Vidas: "};
+    char vidas[TAMANHOTEXTO] = {"Nivel: "};
     char conteudoVidas[TAMANHOTEXTO] = {'\0'};
-    char nivel[TAMANHOTEXTO] = {"Nivel: "};
+    char nivel[TAMANHOTEXTO] = {""};
     char conteudoNivel[TAMANHOTEXTO] = {'\0'};
     char score[TAMANHOTEXTO] = {"Score: "};
     char conteudoScore[TAMANHOTEXTO] = {'\0'};
-    char municao[TAMANHOTEXTO] = {"Municao: "};
+    char municao[TAMANHOTEXTO] = {""};
     char conteudoMunicao[TAMANHOTEXTO] = {'\0'};
 
-    sprintf(conteudoVidas, "%d", player.vidas);
-    sprintf(conteudoNivel, "%d", jogo.nivel);
+    sprintf(conteudoVidas, "%d", jogo.nivel);
+    // sprintf(conteudoNivel, "%d", jogo.nivel);
     sprintf(conteudoScore, "%d", player.score);
-    sprintf(conteudoMunicao, "%d", player.municao);
+    // sprintf(conteudoMunicao, "%d", player.municao);
 
 
     DrawRectangle(0, 0, LARGURA, ALTURABARRASTATUS, DARKGRAY);
@@ -498,7 +498,7 @@ void DesenhaBarraStatus(struct Player player, struct Jogo jogo)
 void DesenhaMenuPause(struct Jogo *jogo, struct Player player, struct Seta *seta)
 {
     DrawRectangle(190, 220, 820, 360, BLACK);
-    DrawRectangle(200, 230, 800, 340, BEIGE);
+    DrawRectangle(200, 230, 800, 340, LIGHTGRAY);
     DesenhaSeta(*seta);
     DesenhaOpcoesMenuPause();
 }

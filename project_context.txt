@@ -1,0 +1,3983 @@
+--- FILE: ./menu.c ---
+#include <stdio.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+#include "raylib.h"
+#include "jogador.h"
+#include "monstros.h"
+#include "variaveis_globais.h"
+#include "ataque_dano.h"
+#include "menu.h"
+
+// Funcao que preenche a estrutura jogo, que sera usada ao longo do ciclo para definir o modo de jogo atual, o nivel,
+// score e demais variaveis que transcendem um modo especifico de jogo
+void IniciaJogo(struct Jogo *jogo)
+{
+    jogo->modoDeJogo = TELAINICIAL;
+    jogo->nivel = 1;
+    jogo->score = 0;
+    jogo->vidasDoPlayer = 3;
+    jogo->municao = 0;
+    jogo->armaAtual = 'E';
+}
+
+//Carrega um jogo salvo
+
+void CarregaJogo(struct Jogo *jogo, struct Jogo jogoSalvo)
+{
+    strncpy(jogo->nome, jogoSalvo.nome, 25);
+    jogo->nivel = jogoSalvo.nivel;
+    jogo->score = jogoSalvo.score;
+    jogo->vidasDoPlayer = jogoSalvo.vidasDoPlayer;
+    jogo->municao = jogoSalvo.municao;
+    jogo->armaAtual = jogoSalvo.armaAtual;
+}
+
+//Salva jogo atual no arquivo de jogos salvos
+
+void SalvaJogo(struct Jogo jogosSalvos[], struct Jogo jogo)
+{
+    FILE *arquivoSave = fopen("save.bin", "wb");
+
+    jogosSalvos[jogo.saveSlot] = jogo;
+
+    fwrite(jogosSalvos, sizeof(struct Jogo), 5, arquivoSave);
+
+    fclose(arquivoSave);
+}
+
+
+//Carrega um arquivo de save, que contem um array de Jogos. Caso ele nao exista, cria um arquivo com um array de jogos vazios.
+void CarregaArquivoSave(struct Jogo jogosSalvos[])
+{
+    int i;
+
+    struct Jogo jogosSalvosTemp[5];
+
+    FILE *arquivoSaveLeitura = fopen("save.bin", "rb");
+
+    if (arquivoSaveLeitura == NULL)
+    {
+        for (i = 0; i <5; i++)
+        {
+            jogosSalvos[i].ocupado = false;
+        }
+
+
+        FILE *arquivoSaveEscrita = fopen("save.bin", "wb");
+
+        fwrite(jogosSalvos, sizeof(struct Jogo), 5, arquivoSaveEscrita);
+
+        fclose(arquivoSaveEscrita);
+
+    }
+    else
+    {
+
+        fread(jogosSalvosTemp, sizeof(struct Jogo), 5, arquivoSaveLeitura);
+
+        for(i = 0; i < 5; i++)
+        {
+            if (jogosSalvosTemp[i].ocupado)
+            {
+                jogosSalvos[i] = jogosSalvosTemp[i];
+            }
+            else
+            {
+                jogosSalvos[i].ocupado = false;
+            }
+
+        }
+
+    }
+
+    fclose(arquivoSaveLeitura);
+}
+
+
+
+//Desenha os elementos de um save na tela
+void DesenhaSaveSlot(struct Jogo jogo, int posicaoY)
+{
+
+    char saveNome[TAMANHOTEXTO] = {'\0'};
+    strncpy(saveNome, jogo.nome, 25);
+    char saveNivel[TAMANHOTEXTO];
+    sprintf(saveNivel, "Nivel %d", jogo.nivel);
+    char saveVidas[TAMANHOTEXTO];
+    sprintf(saveVidas, "Vidas %d", jogo.vidasDoPlayer);
+    char saveScore[TAMANHOTEXTO];
+    sprintf(saveScore, "Score %d", jogo.score);
+
+
+    DrawText(saveNome, 300, posicaoY, 50, BLACK);
+    DrawText(saveNivel, 300, posicaoY + 55, 40, BLACK);
+    DrawText(saveVidas, 500, posicaoY + 55, 40, BLACK);
+    DrawText(saveScore, 700, posicaoY + 55, 40, BLACK);
+
+
+}
+
+
+//Desenha os save slots na tela
+void DesenhaSaves(struct Jogo jogosSalvos[])
+{
+
+    int i;
+    int posicaoY = 150;
+    char texto[TAMANHOTEXTO] = {"Selecione o jogo"};
+    char sair[TAMANHOTEXTO] = {"Retornar ao menu"};
+
+
+
+    for (i = 0; i < 5; i++)
+    {
+        if (jogosSalvos[i].ocupado)
+        {
+
+            DesenhaSaveSlot(jogosSalvos[i], posicaoY);
+        }
+        else
+        {
+            char saveNome[TAMANHOTEXTO] = {"Novo Jogo"};
+            DrawText(saveNome, 300, posicaoY, 50, BLACK);
+        }
+        posicaoY += 100;
+    }
+
+
+    DrawText(texto, 300, 50, 50, BLACK);
+    DrawText(sair, 300, 720, 50, BLACK);
+
+
+}
+
+
+
+//Carrega um arquivo de ranking, que contem um array de Scores. Caso ele nao exista, cria um arquivo com um array de scores vazios.
+void CarregaArquivoRanking(struct Score ranking[])
+{
+    int i;
+
+    struct Score rankingTemp[5];
+
+    FILE *arquivoRankingLeitura = fopen("ranking.bin", "rb");
+
+    if (arquivoRankingLeitura == NULL)
+    {
+        for (i = 0; i <5; i++)
+        {
+            ranking[i].ocupado = false;
+        }
+
+
+        FILE *arquivoRankingEscrita = fopen("ranking.bin", "wb");
+
+        fwrite(ranking, sizeof(struct Score), 5, arquivoRankingEscrita);
+
+        fclose(arquivoRankingEscrita);
+
+    }
+    else
+    {
+
+        fread(rankingTemp, sizeof(struct Score), 5, arquivoRankingLeitura);
+
+        for(i = 0; i < 5; i++)
+        {
+            if (rankingTemp[i].ocupado)
+            {
+                ranking[i] = rankingTemp[i];
+            }
+            else
+            {
+                ranking[i].ocupado = false;
+            }
+
+        }
+
+    }
+
+    fclose(arquivoRankingLeitura);
+
+}
+
+//Salva array de Scores (ranking) no arquivo binario
+void SalvaRanking(struct Score ranking[], struct Jogo jogo)
+{
+    FILE *arquivoRanking = fopen("ranking.bin", "wb");
+
+    struct Score scoreAtual;
+
+    strncpy(scoreAtual.nome, jogo.nome, 25);
+    scoreAtual.score = jogo.score;
+    scoreAtual.nivel = jogo.nivel;
+    scoreAtual.ocupado = true;
+
+    InsereScore(scoreAtual, ranking);
+
+    fwrite(ranking, sizeof(struct Score), 5, arquivoRanking);
+
+    fclose(arquivoRanking);
+}
+
+
+//Insere e ordena score atual no array de Scores
+void InsereScore(struct Score novaScore, struct Score ranking[])
+{
+
+    int i;
+
+    int posicao = 5;
+
+    for (i = 4; i >= 0; i--)
+    {
+        if (!ranking[i].ocupado)
+        {
+            posicao = i;
+
+        }
+        if (novaScore.score >= ranking[i].score && ranking[i].ocupado)
+        {
+            posicao = i;
+        }
+    }
+
+
+    for (i = 4; i > posicao; i--)
+    {
+        ranking[i] = ranking[i - 1];
+    }
+    if (posicao < 5)
+    {
+        ranking[posicao] = novaScore;
+    }
+}
+
+
+//Desenha os elementos de um score
+void DesenhaScoreSlot(struct Score score, int posicaoY)
+{
+    char scoreNome[TAMANHOTEXTO] = {'\0'};
+    strncpy(scoreNome, score.nome, 25);
+    char scoreNivel[TAMANHOTEXTO];
+    sprintf(scoreNivel, "Nivel %d", score.nivel);
+    char scoreScore[TAMANHOTEXTO];
+    sprintf(scoreScore, "Score %d", score.score);
+
+
+    DrawText(scoreNome, 300, posicaoY, 50, BLACK);
+    DrawText(scoreNivel, 300, posicaoY + 55, 40, BLACK);
+    DrawText(scoreScore, 600, posicaoY + 55, 40, BLACK);
+
+}
+
+
+
+//Desenha os scores do ranking na tela
+void DesenhaScores(struct Score ranking[])
+{
+
+    int i;
+    int posicaoY = 150;
+    char texto[TAMANHOTEXTO] = {"Ranking"};
+    char sair[TAMANHOTEXTO] = {"Pressione Enter para retornar"};
+    char colocacao[10] = {'\0'};
+
+
+
+
+    for (i = 0; i < 5; i++)
+    {
+        if (ranking[i].ocupado && ranking[i].score > 0)
+        {
+            colocacao[0] = i + '0' + 1;
+            DrawText(colocacao, 250, posicaoY, 50, BLACK);
+            DesenhaScoreSlot(ranking[i], posicaoY);
+        }
+        else
+        {
+            char vazio[TAMANHOTEXTO] = {""};
+            DrawText(vazio, 300, posicaoY, 50, BLACK);
+        }
+        posicaoY += 100;
+    }
+
+
+    DrawText(texto, 300, 50, 50, BLACK);
+    DrawText(sair, 300, 720, 50, BLACK);
+
+
+}
+
+
+
+
+
+//Inicializa a struct Seta, com variaveis definidas para cada modo de jogo
+void CriaSeta(struct Seta *seta, int modo)
+{
+
+    switch(modo)
+    {
+    case MENUINICIAL:
+        seta->posicao.x = 250;
+        seta->posicao.y = 160;
+        seta->posicao.width = 30;
+        seta->posicao.height = 30;
+        seta->opcao = MENUINICIAL_NOVOJOGO;
+        break;
+    case PAUSE:
+        seta->posicao.x = 250;
+        seta->posicao.y = 275;
+        seta->posicao.width = 30;
+        seta->posicao.height = 30;
+        seta->opcaoPause = MENUPAUSE_VOLTAR;
+        break;
+    case NOVOJOGO:
+    case CARREGAR:
+    case SALVAR:
+        seta->posicao.x = 250;
+        seta->posicao.y = 160;
+        seta->posicao.width = 30;
+        seta->posicao.height = 30;
+        seta->save = SAVE1;
+        break;
+    default:
+        break;
+    }
+
+}
+
+//Desenha a seta na tela
+void DesenhaSeta(struct Seta seta)
+{
+    DrawRectangleRec(seta.posicao, BLACK);
+}
+
+
+//Movimenta a seta de forma unica para cada modo de jogo
+void MovimentaSeta(struct Seta *seta, int modo)
+{
+
+    switch(modo)
+    {
+    case MENUINICIAL:
+        if (IsKeyPressed(KEY_W) && seta->opcao != MENUINICIAL_NOVOJOGO)
+        {
+            seta->opcao = seta->opcao - 1;
+            seta->posicao.y = seta->posicao.y - 150;
+        }
+        if (IsKeyPressed(KEY_S) && seta->opcao != MENUINICIAL_SAIR)
+        {
+            seta->opcao = seta->opcao + 1;
+            seta->posicao.y = seta->posicao.y + 150;
+        }
+        break;
+    case PAUSE:
+        if (IsKeyPressed(KEY_W) && seta->opcaoPause != MENUPAUSE_VOLTAR)
+        {
+            seta->opcaoPause = seta->opcaoPause - 1;
+            seta->posicao.y = seta->posicao.y - 70;
+        }
+        if (IsKeyPressed(KEY_S) && seta->opcaoPause != MENUPAUSE_SAIR)
+        {
+            seta->opcaoPause = seta->opcaoPause + 1;
+            seta->posicao.y = seta->posicao.y + 70;
+        }
+        break;
+    case NOVOJOGO:
+    case CARREGAR:
+    case SALVAR:
+        if (IsKeyPressed(KEY_W) && seta->save != SAVE1 && seta->save != SAIR)
+        {
+            seta->save = seta->save - 1;
+            seta->posicao.y = seta->posicao.y - 100;
+        }
+        else if (IsKeyPressed(KEY_W) && seta->save == SAIR)
+        {
+            seta->save = SAVE5;
+            seta->posicao.y = seta->posicao.y - 170;
+        }
+        if (IsKeyPressed(KEY_S) && seta->save != SAVE5 && seta->save != SAIR)
+        {
+            seta->save = seta->save + 1;
+            seta->posicao.y = seta->posicao.y + 100;
+        }
+        else if (IsKeyPressed(KEY_S) && seta->save == SAVE5)
+        {
+            seta->save = SAIR;
+            seta->posicao.y = seta->posicao.y + 170;
+        }
+
+
+        break;
+    }
+}
+
+
+//Desenha as opcoes do menu inicial
+void DesenhaOpcoesMenuInicial()
+{
+    char novoJogo[TAMANHOTEXTO] = {"Novo jogo"};
+    char carregarJogo[TAMANHOTEXTO] = {"Carregar jogo"};
+    char ranking[TAMANHOTEXTO] = {"Ranking"};
+    char sair[TAMANHOTEXTO] = {"Sair"};
+
+
+    DrawText(novoJogo, 300, 150, 50, BLACK);
+    DrawText(carregarJogo, 300, 300, 50, BLACK);
+    DrawText(ranking, 300, 450, 50, BLACK);
+    DrawText(sair, 300, 600, 50, BLACK);
+
+
+}
+
+//Desenha o nome do jogador (utilizado no modo de selecao de nome)
+void DesenhaNome(struct Jogo jogo)
+{
+    char saveNome[25] = {'\0'};
+    strncpy(saveNome, jogo.nome, 25);
+    char texto[TAMANHOTEXTO] = {"Digite seu nome"};
+
+
+    DrawText(texto, 350, 200, 50, BLACK);
+    DrawText(saveNome, 300, 450, 50, BLACK);
+
+}
+
+
+//Desenha titulo do jogo na primeira tela
+void DesenhaTitulo()
+{
+
+    char texto[TAMANHOTEXTO] = {"ZINF"};
+    char aperteEnter[TAMANHOTEXTO] = {"Pressione Enter para iniciar"};
+
+    DrawText(texto, 450, 300, 100, BLACK);
+    DrawText(aperteEnter, 210, 500, 50, BLACK);
+
+}
+
+
+//Desenha barra superior de acordo com os valores
+void DesenhaBarraStatus(struct Player player, struct Jogo jogo)
+{
+
+    char vidas[TAMANHOTEXTO] = {"Vidas: "};
+    char conteudoVidas[TAMANHOTEXTO] = {'\0'};
+    char nivel[TAMANHOTEXTO] = {"Nivel: "};
+    char conteudoNivel[TAMANHOTEXTO] = {'\0'};
+    char score[TAMANHOTEXTO] = {"Score: "};
+    char conteudoScore[TAMANHOTEXTO] = {'\0'};
+    char municao[TAMANHOTEXTO] = {"Municao: "};
+    char conteudoMunicao[TAMANHOTEXTO] = {'\0'};
+
+    sprintf(conteudoVidas, "%d", player.vidas);
+    sprintf(conteudoNivel, "%d", jogo.nivel);
+    sprintf(conteudoScore, "%d", player.score);
+    sprintf(conteudoMunicao, "%d", player.municao);
+
+
+    DrawRectangle(0, 0, LARGURA, ALTURABARRASTATUS, DARKGRAY);
+
+    DrawText(vidas, 10, 10, 40, WHITE);
+    DrawText(conteudoVidas, 150, 10, 40, WHITE);
+    DrawText(municao, 200, 10, 40, WHITE);
+    DrawText(conteudoMunicao, 390, 10, 40, WHITE);
+    DrawText(nivel, 700, 10, 40, WHITE);
+    DrawText(conteudoNivel, 820, 10, 40, WHITE);
+    DrawText(score, 900, 10, 40, WHITE);
+    DrawText(conteudoScore, 1050, 10, 40, WHITE);
+}
+
+//Desenha menu de pause
+void DesenhaMenuPause(struct Jogo *jogo, struct Player player, struct Seta *seta)
+{
+    DrawRectangle(190, 220, 820, 360, BLACK);
+    DrawRectangle(200, 230, 800, 340, BEIGE);
+    DesenhaSeta(*seta);
+    DesenhaOpcoesMenuPause();
+}
+
+
+//Desenha as opcoes do menu de pause
+void DesenhaOpcoesMenuPause()
+{
+    char voltar[TAMANHOTEXTO] = {"Voltar"};
+    char salvar[TAMANHOTEXTO] = {"Salvar jogo"};
+    char menuInicial[TAMANHOTEXTO] = {"Voltar ao menu inicial"};
+    char sair[TAMANHOTEXTO] = {"Sair"};
+
+
+    DrawText(voltar, 300, 270, 50, BLACK);
+    DrawText(salvar, 300, 340, 50, BLACK);
+    DrawText(menuInicial, 300, 410, 50, BLACK);
+    DrawText(sair, 300, 480, 50, BLACK);
+
+
+}
+
+//Desenha a tela de fim de nivel
+void DesenhaFimDoNivel()
+{
+
+    char texto[TAMANHOTEXTO] = {"FIM DO NIVEL"};
+
+
+    DrawText(texto, 250, 400, 100, BLACK);
+}
+
+//Desenha a tela de game over
+void DesenhaGameOver()
+{
+
+    char texto[TAMANHOTEXTO] = {"GAME OVER"};
+    char voltar[TAMANHOTEXTO] = {"Pressione Enter para voltar ao inicio"};
+
+    DrawText(texto, 280, 300, 100, RED);
+    DrawText(voltar, 130, 600, 50, BLACK);
+
+
+}
+
+//Desenha a tela de apresentacao dos niveis
+void DesenhaTelaEntreNiveis(struct Jogo jogo)
+{
+
+    char texto[TAMANHOTEXTO] = {"NIVEL "};
+    if (jogo.nivel < 10)
+    {
+        texto[6] = jogo.nivel + '0';
+    }
+    else
+    {
+        texto[6] = jogo.nivel / 10 + '0';
+        texto[7] = jogo.nivel % 10 + '0';
+    }
+
+    char proximo[TAMANHOTEXTO] = {"Pressione Enter para continuar"};
+
+    DrawText(texto, 280, 300, 100, BLACK);
+    DrawText(proximo, 130, 600, 50, BLACK);
+
+
+}
+
+
+--- FILE: ./menu.h ---
+#ifndef MENU_H_INCLUDED
+#define MENU_H_INCLUDED
+
+#include <stdbool.h>
+#include "variaveis_globais.h"
+#include "jogador.h"
+#include "estruturas.h"
+
+//Funcao de inicializacao do jogo
+
+void IniciaJogo(struct Jogo *jogo);
+
+//Funcoes relacionadas ao salvamento de jogo
+
+void CarregaJogo(struct Jogo *jogo, struct Jogo jogoSalvo);
+
+void SalvaJogo(struct Jogo jogosSalvos[], struct Jogo jogo);
+
+void CarregaArquivoSave(struct Jogo jogosSalvos[5]);
+
+void DesenhaSaveSlot(struct Jogo jogo, int posicaoY);
+
+void DesenhaSaves(struct Jogo jogosSalvos[]);
+
+
+//Funcoes relacionadas ao preenchimento e exibicao do ranking
+
+void DesenhaScoreSlot(struct Score score, int posicaoY);
+
+void DesenhaScores(struct Score ranking[]);
+
+void CarregaArquivoRanking(struct Score ranking[]);
+
+void SalvaRanking(struct Score ranking[], struct Jogo jogo);
+
+void InsereScore(struct Score novaScore, struct Score ranking[]);
+
+//Funcoes que trabalham com o ponteiro de selecao (seta)
+
+void DesenhaSeta(struct Seta seta);
+
+void MovimentaSeta(struct Seta *seta, int modo);
+
+void CriaSeta(struct Seta *seta, int modo);
+
+//Funcoes do modo tela inicial
+
+void DesenhaTitulo();
+
+//Funcoes do modo Menu Inicial
+
+void DesenhaOpcoesMenuInicial();
+
+//Funcoes do modo de selecao de nome
+
+void DesenhaNome(struct Jogo jogo);
+
+//Funcoes de menu do modo de jogo
+
+void DesenhaBarraStatus(struct Player player, struct Jogo jogo);
+
+void DesenhaMenuPause(struct Jogo *jogo, struct Player player, struct Seta *seta);
+
+void DesenhaOpcoesMenuPause();
+
+//Funcoes de fim de nivel
+
+void DesenhaFimDoNivel();
+
+void DesenhaTelaEntreNiveis(struct Jogo jogo);
+
+void DesenhaGameOver();
+
+
+#endif // MENU_H_INCLUDED
+
+
+--- FILE: ./monstros.h ---
+#ifndef MONSTROS_H_INCLUDED
+#define MONSTROS_H_INCLUDED
+
+#include <stdbool.h>
+#include "variaveis_globais.h"
+#include "jogador.h"
+#include "estruturas.h"
+
+
+//Funcoes relacionadas a inicializacao e ciclo de exibicao dos monstros
+
+void CriaMonstros(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int *numeroDeMonstros);
+
+void AtualizaNumeroDeMonstrosVivos(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, int *numeroDeMonstrosVivos);
+
+void DesenhaMonstro(struct Monstro monstros[], Texture2D monsterTexture, int nMonstros);
+
+
+//Funcoes relacionadas a automacao dos monstros
+
+float CalculaDistanciaEntreDoisPontos(float x1, float y1, float x2, float y2);
+
+void CalculaDistanciaMonstroPlayer(struct Monstro *monstro, struct Player player);
+
+void AtualizaDistanciaMonstroPlayer (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player player, int numeroDeMonstros);
+
+bool MonstroNoRaioDeVisao(struct Monstro monstros, struct Player player);
+
+void MovimentaMonstro (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro *monstro, int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros);
+
+void MovimentoAutomaticoMonstros(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos);
+
+char SorteiaDirecao(struct Monstro monstro, struct Player player);
+
+
+//Funcoes relacionadas a colisao de monstros, para fins de limite de movimento e dano ao jogador
+
+bool ChecaColisaoPlayerMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player *player, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos);
+
+bool ChecaColisaoMonstroObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro monstro, int numeroDeObstaculos, char direcao, char tipoObstaculo);
+
+bool ChecaColisaoEntreMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro monstro, int numeroDeMonstros);
+
+
+
+//Funcoes de atualizacao de timer dos monstros, para fins de movimento automatico e animacao
+
+void AtualizaTimerMonstros(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros);
+
+void AtualizaStatusMonstros(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player player);
+
+void AtualizaTimerAnimacaoMonstro(struct Monstro monstros[], int nMonstros);
+
+
+
+
+
+
+
+//void DesenhaMonstros(struct Monstro monstros, struct Player player);
+
+//void CriaMonstros(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], int posX[], int posY[], int enterrado[], int timerMovimento[], int pontoX[], int pontoY[], int ataqueStun[], int *quantidadeMonstros);
+
+//void DistanciaMonstroPlayer(int posX[], int posY[], float distPlayer[], struct Player player, struct Monstro monstros);
+
+
+#endif // MONSTROS_H_INCLUDED
+
+
+--- FILE: ./monstros.c ---
+#include <stdio.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+
+
+#include "raylib.h"
+#include "jogador.h"
+#include "monstros.h"
+#include "variaveis_globais.h"
+#include "ataque_dano.h"
+
+//Le a matriz e preenche array de monstros com os devidos monstros e seus parametros
+void CriaMonstros(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int *numeroDeMonstros)
+{
+    char *p;
+    int posX, posY;
+    *numeroDeMonstros = 0;
+
+    for(p = &mapa[0][0]; p <= &mapa[(ALTURA/CELULAMATRIZ) - 1][(LARGURA/CELULAMATRIZ) - 1]; p++)
+    {
+        if (*p == 'M')
+        {
+            posX = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            posY = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+            monstros[*numeroDeMonstros].hitbox.x = posX;
+            monstros[*numeroDeMonstros].hitbox.y = posY;
+            monstros[*numeroDeMonstros].hitbox.width = 30;
+            monstros[*numeroDeMonstros].hitbox.height = 30;
+            monstros[*numeroDeMonstros].MonsterFPS = 3;
+            monstros[*numeroDeMonstros].contadorFrame = 0;
+            monstros[*numeroDeMonstros].tipo = 'M';
+            monstros[*numeroDeMonstros].vida = 3;
+            monstros[*numeroDeMonstros].forca = 10;
+            monstros[*numeroDeMonstros].raioVisao = 300;
+            monstros[*numeroDeMonstros].velocidadeMovimento = 2.5;
+            monstros[*numeroDeMonstros].timerMovimento = 200;
+            monstros[*numeroDeMonstros].timerStun = 100;
+            monstros[*numeroDeMonstros].stun = false;
+            monstros[*numeroDeMonstros].status = 'E';
+            monstros[*numeroDeMonstros].id = *numeroDeMonstros;
+            monstros[*numeroDeMonstros].score = (rand() % 100) + 1;
+            monstros[*numeroDeMonstros].vivo = true;
+
+            *numeroDeMonstros += 1;
+
+        }
+
+   }
+
+}
+
+//Fun��o que calcula dist�ncia entre dois pontos
+float CalculaDistanciaEntreDoisPontos(float x1, float y1, float x2, float y2)
+{
+    return(sqrt(pow((x1-x2),2)+pow((y1-y2),2)));
+}
+
+//Calcula a dist�ncia entre cada monstro e o player
+void CalculaDistanciaMonstroPlayer(struct Monstro *monstro, struct Player player)
+{
+    monstro->distanciaPlayer = CalculaDistanciaEntreDoisPontos(monstro->hitbox.x + (monstro->hitbox.width/2), monstro->hitbox.y + (monstro->hitbox.height/2), player.hitbox.x + (player.hitbox.width/2), player.hitbox.y + (player.hitbox.height/2));
+}
+
+//Atualiza a distancia entre cada monstro e o plaayer
+void AtualizaDistanciaMonstroPlayer (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player player, int numeroDeMonstros)
+{
+    int i;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+        CalculaDistanciaMonstroPlayer(&monstros[i], player);
+    }
+
+}
+
+//Checa se ha colisao entre o player e algum monstro. Se sim, decrementa vida do player e aplica knockback no player
+bool ChecaColisaoPlayerMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player *player, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos)
+{
+
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = player->hitbox;
+
+
+    for (i = 0; i < numeroDeMonstros; i ++)
+    {
+        if (monstros[i].vivo && !player->stun)
+        {
+            switch (monstros[i].tipo)
+            {
+            case 'M':
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox))
+                {
+                    colisao = true;
+                    player->vidas -= 1;
+                    player->stun = true;
+                    player->timerStun = 300;
+                    KnockbackPlayer(monstros[i], player, obstaculos, numeroDeObstaculos);
+                    return colisao;
+                }
+                break;
+            default:
+                break;
+            }
+        }
+    }
+
+    return colisao;
+}
+
+//Funcao que desenha o monstro se ele estiver vivo, levando em consideracao o status (movimento, stun)
+void DesenhaMonstro(struct Monstro monstros[], Texture2D monsterTexture, int nMonstros)
+{
+    float posicaoX;
+    float posicaoY;
+    Color opacidade = {255, 255, 255, 255};
+
+    int i;
+    for(i=0; i<nMonstros; i++)
+    {
+        if(monstros[i].vida > 0)
+        {
+            posicaoX = monstros[i].hitbox.x - (CELULAMATRIZ - monstros[i].hitbox.width)/2;
+            posicaoY = monstros[i].hitbox.y - (CELULAMATRIZ - monstros[i].hitbox.height)/2;
+            if(monstros[i].stun){
+                opacidade = (Color) {255, 255, 255, 150};
+            } else{
+                opacidade = (Color) {255, 255, 255, 255};
+            }
+
+            if(monstros[i].status == 'M')
+            {
+
+
+                switch(monstros[i].orientacao)
+                {
+                case 'U':
+                    if(monstros[i].contadorFrame > 2)
+                        monstros[i].contadorFrame = 0;
+                    DrawTextureRec(monsterTexture, (Rectangle)
+                    {
+                        50*monstros[i].contadorFrame,50,50,50
+                    }, (Vector2)
+                    {
+                        posicaoX, posicaoY
+                    }, opacidade);
+                    break;
+                case 'D':
+                    if(monstros[i].contadorFrame > 2)
+                        monstros[i].contadorFrame = 0;
+                    DrawTextureRec(monsterTexture, (Rectangle)
+                    {
+                        50*monstros[i].contadorFrame,150,50,50
+                    }, (Vector2)
+                    {
+                        posicaoX, posicaoY
+                    }, opacidade);
+                    break;
+                case 'L':
+                    if(monstros[i].contadorFrame > 2)
+                        monstros[i].contadorFrame = 0;
+                    DrawTextureRec(monsterTexture, (Rectangle)
+                    {
+                        50*monstros[i].contadorFrame,200,50,50
+                    }, (Vector2)
+                    {
+                        posicaoX, posicaoY
+                    }, opacidade);
+                    break;
+                case 'R':
+                    if(monstros[i].contadorFrame > 2)
+                        monstros[i].contadorFrame = 0;
+                    DrawTextureRec(monsterTexture, (Rectangle)
+                    {
+                        50*monstros[i].contadorFrame,100,50,50
+                    }, (Vector2)
+                    {
+                        posicaoX, posicaoY
+                    }, opacidade);
+                    break;
+                }
+            }
+            else
+            {
+                if(monstros[i].contadorFrame > 8)
+                    monstros[i].contadorFrame = 0;
+
+                DrawTextureRec(monsterTexture, (Rectangle)
+                {
+                    50*monstros[i].contadorFrame,0,50,50
+                }, (Vector2)
+                {
+                    posicaoX, posicaoY
+                }, opacidade);
+            }
+        }
+    }
+}
+
+//Diminui o timer de anima��o do monstro pelo tempo passado entre o ultimo frame e o atual. Se o valor ficar abaixo de 0, reseta para o inverso do fps e aumenta o contador de frames. Basicamente
+//timer representa o tempo que deve passar entre cada frame da anima��o, por isso que quando o tempo passado for maior do que o timer, ele � resetado e aumenta o contador de frames.
+void AtualizaTimerAnimacaoMonstro(struct Monstro monstros[], int nMonstros)
+{
+    int i;
+    for(i=0; i<nMonstros; i++)
+    {
+        monstros[i].timerAnimacao -= GetFrameTime();
+        if(monstros[i].timerAnimacao < 0)
+        {
+            monstros[i].contadorFrame++;
+            monstros[i].timerAnimacao = 1/monstros[i].MonsterFPS;
+        }
+    }
+}
+
+
+//Determina se o monstro esta no raio de visao do player
+bool MonstroNoRaioDeVisao(struct Monstro monstro, struct Player player)
+{
+    if(fabs((monstro.hitbox.x + monstro.hitbox.width/2) - (player.hitbox.x + player.hitbox.width/2)) <= monstro.raioVisao && fabs((monstro.hitbox.y + monstro.hitbox.height/2) - (player.hitbox.y + player.hitbox.height/2)) <= monstro.raioVisao)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+//Checa se ha colisao entre a hitbox dos monstros e dos osbstaculos
+bool ChecaColisaoMonstroObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro monstro, int numeroDeObstaculos, char direcao, char tipoObstaculo)
+{
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = monstro.hitbox;
+
+    switch (tipoObstaculo)
+    {
+    case 'P':
+        for (i = 0; i < numeroDeObstaculos; i ++)
+        {
+            if (obstaculos[i].tipo == 'P')
+            {
+                switch (direcao)
+                {
+                case 'U':
+                    hitbox.y -= 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.y += 1;
+                    break;
+                case 'L':
+                    hitbox.x -= 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.x += 1;
+                    break;
+                case 'R':
+                    hitbox.x += 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.x -= 1;
+                    break;
+                case 'D':
+                    hitbox.y += 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.y -= 1;
+                    break;
+                default:
+                    break;
+                }
+            }
+        }
+        break;
+    default:
+        break;
+    }
+
+    return colisao;
+
+}
+
+//Checaa se ha colisao entre monstros
+bool ChecaColisaoEntreMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro monstro, int numeroDeMonstros)
+{
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = monstro.hitbox;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+        if (monstros[i].vivo && i != monstro.id)
+        {
+            switch (monstro.orientacao)
+            {
+            case 'U':
+                hitbox.y -= 1;
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox))
+                {
+                    colisao = true;
+                    return colisao;
+                }
+                hitbox.y += 1;
+                break;
+            case 'L':
+                hitbox.x -= 1;
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox))
+                {
+                    colisao = true;
+                    return colisao;
+                }
+                hitbox.x += 1;
+                break;
+            case 'R':
+                hitbox.x += 1;
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox))
+                {
+                    colisao = true;
+                    return colisao;
+                }
+                hitbox.x -= 1;
+                break;
+            case 'D':
+                hitbox.y += 1;
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox))
+                {
+                    colisao = true;
+                    return colisao;
+                }
+                hitbox.y -= 1;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+
+    return colisao;
+
+}
+
+//Funcao que movimenta um dado monstro, levando em conta possiveis colisoes
+void MovimentaMonstro (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Monstro *monstro, int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros)
+{
+    switch (direcao)
+    {
+    case 'U':
+        if (!ChecaColisaoMonstroObstaculos(obstaculos, *monstro, numeroDeObstaculos, 'U', 'P') && monstro->hitbox.y > ALTURABARRASTATUS && !ChecaColisaoEntreMonstros(monstros, *monstro, numeroDeMonstros))
+        {
+            monstro->hitbox.y -= monstro->velocidadeMovimento;
+            monstro->orientacao = 'U';
+        }
+        break;
+    case 'D':
+        if (!ChecaColisaoMonstroObstaculos(obstaculos, *monstro, numeroDeObstaculos, 'D', 'P') && monstro->hitbox.y + monstro->hitbox.height < ALTURA + ALTURABARRASTATUS && !ChecaColisaoEntreMonstros(monstros, *monstro, numeroDeMonstros))
+        {
+            monstro->hitbox.y += monstro->velocidadeMovimento;
+            monstro->orientacao = 'D';
+        }
+        break;
+    case 'L':
+        if (!ChecaColisaoMonstroObstaculos(obstaculos, *monstro, numeroDeObstaculos, 'L', 'P') && monstro->hitbox.x > 0 && !ChecaColisaoEntreMonstros(monstros, *monstro, numeroDeMonstros))
+        {
+            monstro->hitbox.x -= monstro->velocidadeMovimento;
+            monstro->orientacao = 'L';
+        }
+        break;
+    case 'R':
+        if (!ChecaColisaoMonstroObstaculos(obstaculos, *monstro, numeroDeObstaculos, 'R', 'P') && monstro->hitbox.x + monstro->hitbox.width < LARGURA && !ChecaColisaoEntreMonstros(monstros, *monstro, numeroDeMonstros))
+        {
+            monstro->hitbox.x += monstro->velocidadeMovimento;
+            monstro->orientacao = 'R';
+        }
+        break;
+    default:
+        break;
+    }
+
+}
+
+//Executa o movimento de cada monstro de acordo com o status
+void MovimentoAutomaticoMonstros(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos)
+{
+    int i;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+        switch(monstros[i].status)
+        {
+        case 'M':
+            MovimentaMonstro(monstros[i].orientacao, obstaculos, &monstros[i], numeroDeObstaculos, monstros, numeroDeMonstros);
+            break;
+        default:
+            break;
+        }
+
+    }
+
+}
+
+//Atualiza o timer de movimento e stun de cada monstro
+void AtualizaTimerMonstros(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros)
+{
+    int i;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+        switch(monstros[i].status)
+        {
+        case 'E':
+            monstros[i].timerMovimento -= 2.5;
+            break;
+        case 'M':
+            monstros[i].timerMovimento += 15;
+            break;
+        default:
+            break;
+        }
+        if (monstros[i].stun)
+        {
+            monstros[i].timerStun -= 5;
+        }
+
+    }
+
+}
+
+//Escolhe uma direcao para o movimento automatico do monstro. Se o jogador estiver no raio de visao do monstro, o mesmo se move em direcao a ele
+char SorteiaDirecao(struct Monstro monstro, struct Player player)
+{
+    int direcao;
+    char modo = 'A';
+
+    if (monstro.distanciaPlayer < monstro.raioVisao)
+    {
+        modo = 'P';
+    }
+
+    switch(modo)
+    {
+    case 'A':
+        direcao = rand() % 4;
+        switch (direcao)
+        {
+        case 0:
+            return 'U';
+            break;
+        case 1:
+            return 'R';
+            break;
+        case 2:
+            return 'D';
+            break;
+        case 3:
+            return 'L';
+            break;
+        default:
+            break;
+        }
+        break;
+    case 'P':
+        if((monstro.hitbox.x >= player.hitbox.x + player.hitbox.width - player.velocidadeMovimento) && (player.hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player.hitbox.y + player.hitbox.height > monstro.hitbox.y))
+        {
+            return 'L';
+        }
+        if((monstro.hitbox.x  + monstro.hitbox.width - player.velocidadeMovimento <= player.hitbox.x) && (player.hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player.hitbox.y + player.hitbox.height > monstro.hitbox.y))
+        {
+            return 'R';
+        }
+
+        if((monstro.hitbox.y + monstro.hitbox.height - player.velocidadeMovimento <= player.hitbox.y) && (player.hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player.hitbox.x + player.hitbox.width > monstro.hitbox.x))
+        {
+            return 'D';
+        }
+        if((monstro.hitbox.y >= player.hitbox.y + player.hitbox.height - player.velocidadeMovimento) && (player.hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player.hitbox.x + player.hitbox.width > monstro.hitbox.x))
+        {
+            return 'U';
+        }
+
+        direcao = rand() % 2;
+        float monstroX = monstro.hitbox.x + monstro.hitbox.width/2;
+        float monstroY = monstro.hitbox.y + monstro.hitbox.height/2;
+        float playerX = player.hitbox.x + player.hitbox.width/2;
+        float playerY = player.hitbox.y + player.hitbox.height/2;
+
+        if (monstroX >= playerX && monstroY >= playerY)
+        {
+            switch(direcao)
+            {
+            case 0:
+                return 'U';
+                break;
+            case 1:
+                return 'L';
+                break;
+            default:
+                break;
+            }
+        }
+        if (monstroX <= playerX && monstroY >= playerY)
+        {
+            switch(direcao)
+            {
+            case 0:
+                return 'U';
+                break;
+            case 1:
+                return 'R';
+                break;
+            default:
+                break;
+            }
+        }
+        if (monstroX >= playerX && monstroY <= playerY)
+        {
+            switch(direcao)
+            {
+            case 0:
+                return 'D';
+                break;
+            case 1:
+                return 'L';
+                break;
+            default:
+                break;
+            }
+        }
+        if (monstroX <= playerX && monstroY <= playerY)
+        {
+            switch(direcao)
+            {
+            case 0:
+                return 'D';
+                break;
+            case 1:
+                return 'R';
+                break;
+            default:
+                break;
+            }
+        }
+        break;
+    default:
+        break;
+    }
+    return 'U';
+
+}
+
+//Atualiza status de movimento do monstro de acordo com o timer
+void AtualizaStatusMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player player)
+{
+    int i;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+
+        if (monstros[i].timerMovimento < 0)
+        {
+            monstros[i].status = 'M';
+            monstros[i].orientacao = SorteiaDirecao(monstros[i], player);
+        }
+        if (monstros[i].timerMovimento >= 300)
+        {
+            monstros[i].status = 'E';
+        }
+        if (monstros[i].timerStun <= 0)
+        {
+            monstros[i].timerStun = 100;
+            monstros[i].stun = false;
+
+        }
+
+    }
+
+}
+
+
+//Atualiza a contagem de monstros vivos. Utilizado para definir o fim de cada nivel
+void AtualizaNumeroDeMonstrosVivos(struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, int *numeroDeMonstrosVivos)
+{
+    int i;
+
+    int contador = 0;
+
+    for (i = 0; i < numeroDeMonstros; i++)
+    {
+        if (monstros[i].vivo)
+        {
+            contador++;
+        }
+    }
+
+    *numeroDeMonstrosVivos = contador;
+
+}
+
+
+--- FILE: ./main.c ---
+#include "raylib.h"
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <math.h>
+#include <time.h>
+#include <stdbool.h>
+
+#include "jogador.h"
+#include "mapa.h"
+#include "monstros.h"
+#include "ataque_dano.h"
+#include "variaveis_globais.h"
+#include "estruturas.h"
+#include "menu.h"
+#include "modo.h"
+
+
+int main()
+{
+    //Inicia o jogo, a partir da tela inicial
+    struct Jogo jogo;
+    IniciaJogo(&jogo);
+
+    //Cria as estruturas que contem os jogos salvos e os scores
+    struct Jogo jogosSalvos[5];
+    struct Score ranking[5];
+
+    //Realiza a leitura dos arquivos binarios do ranking e de jogo salvo
+    CarregaArquivoSave(jogosSalvos);
+
+    CarregaArquivoRanking(ranking);
+
+    InitWindow(LARGURA, ALTURA + ALTURABARRASTATUS, "Zinf"); //Inicializa janela, com certo tamanho e titulo
+    SetTargetFPS(FPS);// Ajusta a janela para 60 frames por segundo
+
+    //O ciclo do jogo e realizado a partir da leitura continua do modo de jogo, expresso atraves de uma enumeracao de modos de jogo
+    while(jogo.modoDeJogo != FIM && !WindowShouldClose())
+    {
+        switch(jogo.modoDeJogo)
+        {
+        case JOGO:
+            ModoJogo(&jogo, jogosSalvos);
+            break;
+        case TELAINICIAL:
+            ModoTelaInicial(&jogo);
+            break;
+        case MENUINICIAL:
+            ModoMenuInicial(&jogo);
+            break;
+        case NOVOJOGO:
+            ModoSelecionaJogo(&jogo, jogo.modoDeJogo, jogosSalvos);
+            break;
+        case CARREGAR:
+            ModoSelecionaJogo(&jogo, jogo.modoDeJogo, jogosSalvos);
+            break;
+        case SELECIONANOME:
+            ModoSelecionaNome(&jogo);
+        case GAMEOVER:
+            ModoGameOver(&jogo, ranking);
+            break;
+        case TELAENTRENIVEIS:
+            ModoEntreNiveis(&jogo, jogosSalvos);
+            break;
+        case RANKING:
+            ModoRanking(&jogo, ranking);
+            break;
+        default:
+            break;
+        }
+    }
+
+
+
+    CloseWindow(); // Fecha a janela
+    return 0;
+}
+
+
+--- FILE: ./project_context.txt ---
+
+
+--- FILE: ./Ball.h ---
+
+
+--- FILE: ./modo.h ---
+#ifndef MODO_H_INCLUDED
+#define MODO_H_INCLUDED
+
+#include <stdbool.h>
+#include "variaveis_globais.h"
+#include "jogador.h"
+#include "estruturas.h"
+
+//Funcoes que contem os ciclos de cada modo de jogo
+
+void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[]);
+
+void ModoTelaInicial(struct Jogo *jogo);
+
+void ModoMenuInicial(struct Jogo *jogo);
+
+void ModoGameOver(struct Jogo *jogo, struct Score ranking[]);
+
+void ModoEntreNiveis(struct Jogo *jogo, struct Jogo jogosSalvos[]);
+
+void ModoSelecionaJogo(struct Jogo *jogo, int modo, struct Jogo jogosSalvos[]);
+
+void ModoSelecionaNome(struct Jogo *jogo);
+
+void ModoRanking(struct Jogo *jogo, struct Score ranking[]);
+
+
+
+
+#endif // MODO_H_INCLUDED
+
+
+--- FILE: ./variaveis_globais.h ---
+#ifndef VARIAVEIS_GLOBAIS_H_INCLUDED
+#define VARIAVEIS_GLOBAIS_H_INCLUDED
+
+//Constates utilizadas pelo programa
+
+#define LARGURA 1200
+#define ALTURA 800
+#define CELULAMATRIZ 50
+#define MAXMONSTROS 10
+#define FPS 60
+#define ALTURABARRASTATUS 60
+#define TAMANHOTEXTO 100
+#define MAXIMODEBALAS 5
+#define MAXIMODEFENOS 4
+
+#endif // VARIAVEIS_GLOBAIS_H_INCLUDED
+
+
+--- FILE: ./jogador.h ---
+#ifndef JOGADOR_H_INCLUDED
+#define JOGADOR_H_INCLUDED
+
+#include <stdbool.h>
+#include "variaveis_globais.h"
+#include "estruturas.h"
+
+
+//Funcoes relacionadas a inicializacao do jogador
+
+void CriaPlayer (struct Player *player, struct Jogo jogo);
+
+void PosicionaPlayerInicialmente (char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Player *player);
+
+//Funcoes relacionadas ao ciclo de movimentacao do player
+
+void DesenhaJogador (struct Player *player, Texture2D playerTexture);
+
+bool ChecaColisaoPlayerObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player player, int numeroDeObstaculos, char direcao, char tipoObstaculo);
+
+void MovimentaPlayer (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player *player, int numeroDeObstaculos);
+
+bool DuasTeclas();
+
+//Funcoes de atualizacao de timer
+
+void AtualizaTimerPlayer (struct Player *player);
+
+void AtualizaTimerAnimacaoPlayer(struct Player *player);
+
+void PlayerParado(struct Player *player);
+
+#endif // JOGADOR_H_INCLUDED
+
+
+--- FILE: ./ataque_dano.c ---
+#include <stdio.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+
+#include "raylib.h"
+#include "variaveis_globais.h"
+#include "ataque_dano.h"
+#include "jogador.h"
+#include "monstros.h"
+#include "estruturas.h"
+
+//Funcao que posiciona o chicote a frente do jogador
+void AtacaChicote(struct Player player, struct Chicote *chicote) {
+    if (player.armaAtual == 'C')
+    {
+        float comprimentoChicote = 50;
+        float larguraChicote = 20;
+
+        chicote->ataque = true;
+
+        switch (player.orientacao)
+        {
+        case 'U':
+            chicote->hitbox.width = larguraChicote;
+            chicote->hitbox.height = comprimentoChicote;
+            chicote->hitbox.x = player.hitbox.x + player.hitbox.width/2 - chicote->hitbox.width/2;
+            chicote->hitbox.y = player.hitbox.y - chicote->hitbox.height;
+            chicote->orientacao = 'V';
+            break;
+        case 'L':
+            chicote->hitbox.width = comprimentoChicote;
+            chicote->hitbox.height = larguraChicote;
+            chicote->hitbox.x = player.hitbox.x - chicote->hitbox.width;
+            chicote->hitbox.y = player.hitbox.y + player.hitbox.height/2 - chicote->hitbox.height/2;
+            chicote->orientacao = 'H';
+            break;
+        case 'D':
+            chicote->hitbox.width = larguraChicote;
+            chicote->hitbox.height = comprimentoChicote;
+            chicote->hitbox.x = player.hitbox.x + player.hitbox.width/2 - chicote->hitbox.width/2;
+            chicote->hitbox.y = player.hitbox.y + chicote->hitbox.height;
+            chicote->orientacao = 'V';
+            break;
+        case 'R':
+            chicote->hitbox.width = comprimentoChicote;
+            chicote->hitbox.height = larguraChicote;
+            chicote->hitbox.x = player.hitbox.x + chicote->hitbox.width;
+            chicote->hitbox.y = player.hitbox.y + player.hitbox.height/2 - chicote->hitbox.height/2;
+            chicote->orientacao = 'H';
+            break;
+        }
+    }
+
+}
+
+//funcao que desenha o chicote previamente posicionado
+void DesenhaChicote(struct Chicote chicote, Texture2D chicoteAttackTexture)
+{
+    if (chicote.ataque)
+    {
+        if(chicote.orientacao == 'H')
+            DrawTextureRec(chicoteAttackTexture,(Rectangle) {0,0,50,50},(Vector2) {chicote.hitbox.x-5,chicote.hitbox.y-15}, WHITE);
+        if(chicote.orientacao == 'V')
+            DrawTextureRec(chicoteAttackTexture,(Rectangle) {50,0,50,50},(Vector2) {chicote.hitbox.x-15,chicote.hitbox.y-4}, WHITE);
+    }
+}
+
+//Funcao que checa colisao entre a hitbox do chicote e dos monstros. Se sim, decrementa vida do monstro e aplica knockback no mesmo
+bool ChecaColisaoChicoteMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Chicote *chicote, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Player *player)
+{
+
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = chicote->hitbox;
+
+    for (i = 0; i < numeroDeMonstros; i ++)
+    {
+        if (monstros[i].vivo)
+        {
+            switch (monstros[i].tipo)
+            {
+            case 'M':
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox) && !monstros[i].stun && chicote->ataque)
+                {
+                    colisao = true;
+                    monstros[i].vida -= 1;
+                    if (monstros[i].vida == 0)
+                    {
+                        monstros[i].vivo = false;
+                        player->score += monstros[i].score;
+                    }
+                    monstros[i].stun = true;
+                    monstros[i].timerStun = 300;
+                    KnockbackMonstro(*chicote, &monstros[i], obstaculos, numeroDeObstaculos, monstros, numeroDeMonstros, *player);
+                    return colisao;
+                }
+                break;
+            default:
+                break;
+            }
+        }
+    }
+
+    return colisao;
+}
+
+
+//Aplica knockback no player, definido de acordo com a forca do monstro
+void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos)
+{
+
+    int i;
+    int forca = monstro.forca;
+    int direcao;
+    bool houveMovimento = false;
+
+    if((monstro.hitbox.x + monstro.hitbox.width/2 >= player->hitbox.x + player->hitbox.width - player->velocidadeMovimento) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaPlayer('L', obstaculos, player, numeroDeObstaculos);
+        }
+        houveMovimento = true;
+    }
+    if((monstro.hitbox.x  + monstro.hitbox.width/2 - player->velocidadeMovimento <= player->hitbox.x) && (player->hitbox.y < monstro.hitbox.y + monstro.hitbox.height) && (player->hitbox.y + player->hitbox.height > monstro.hitbox.y))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaPlayer('R', obstaculos, player, numeroDeObstaculos);
+        }
+        houveMovimento = true;
+
+    }
+
+    if((monstro.hitbox.y + monstro.hitbox.height/2 - player->velocidadeMovimento <= player->hitbox.y) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaPlayer('D', obstaculos, player, numeroDeObstaculos);
+        }
+        houveMovimento = true;
+
+    }
+    if((monstro.hitbox.y + monstro.hitbox.height/2 >= player->hitbox.y + player->hitbox.height - player->velocidadeMovimento) && (player->hitbox.x < monstro.hitbox.x + monstro.hitbox.width) && (player->hitbox.x + player->hitbox.width > monstro.hitbox.x))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaPlayer('U', obstaculos, player, numeroDeObstaculos);
+        }
+        houveMovimento = true;
+
+    }
+
+    if (!houveMovimento)
+    {
+        direcao = rand() % 4;
+        switch (direcao)
+        {
+        case 0:
+            for (i = 0; i < forca; i++)
+            {
+                MovimentaPlayer('U', obstaculos, player, numeroDeObstaculos);
+            }
+            break;
+        case 1:
+            for (i = 0; i < forca; i++)
+            {
+                MovimentaPlayer('R', obstaculos, player, numeroDeObstaculos);
+            }
+            break;
+        case 2:
+            for (i = 0; i < forca; i++)
+            {
+                MovimentaPlayer('D', obstaculos, player, numeroDeObstaculos);
+            }
+            break;
+        case 3:
+            for (i = 0; i < forca; i++)
+            {
+                MovimentaPlayer('L', obstaculos, player, numeroDeObstaculos);
+            }
+            break;
+        default:
+            break;
+        }
+    }
+
+
+
+
+}
+
+//Aplica knockback no monstro
+void KnockbackMonstro(struct Chicote chicote, struct Monstro *monstro, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player player)
+{
+
+    int i;
+    int forca = 25;
+
+    if((player.hitbox.x >= monstro->hitbox.x + monstro->hitbox.width - monstro->velocidadeMovimento) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaMonstro('L', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
+        }
+    }
+    if((player.hitbox.x  + player.hitbox.width - monstro->velocidadeMovimento <= monstro->hitbox.x) && (monstro->hitbox.y < player.hitbox.y + player.hitbox.height) && (monstro->hitbox.y + monstro->hitbox.height > player.hitbox.y))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaMonstro('R', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
+        }
+    }
+
+    if((player.hitbox.y + player.hitbox.height - monstro->velocidadeMovimento <= monstro->hitbox.y) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaMonstro('D', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
+        }
+    }
+    if((player.hitbox.y >= monstro->hitbox.y + monstro->hitbox.height - monstro->velocidadeMovimento) && (monstro->hitbox.x < player.hitbox.x + player.hitbox.width) && (monstro->hitbox.x + monstro->hitbox.width > player.hitbox.x))
+    {
+        for (i = 0; i < forca; i++)
+        {
+            MovimentaMonstro('U', obstaculos, monstro, numeroDeObstaculos, monstros, numeroDeMonstros);
+        }
+    }
+
+}
+
+
+//Inicializa o array de balas
+void CriaBalas(struct Bala balas[MAXIMODEBALAS])
+{
+    int i;
+
+    for (i = 0; i < MAXIMODEBALAS; i++)
+    {
+        balas[i].ataque = false;
+        balas[i].velocidadeBala = 15;
+    }
+
+}
+
+//Funcao que atira e posiciona uma bala dentro do array de balas
+void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS])
+{
+    bool atirou = false;
+
+    int i;
+    if (!player->atirando && player->municao > 0)
+    {
+
+        for (i = 0; i < MAXIMODEBALAS; i++)
+        {
+
+            if (!balas[i].ataque && !atirou)
+            {
+                float comprimentoBala = 25;
+                float larguraBala = 10;
+
+                balas[i].ataque = true;
+
+                atirou = true;
+                player->atirando = true;
+                player->timerTiro = 300;
+                player->municao -= 1;
+
+                switch (player->orientacao)
+                {
+                case 'U':
+                    balas[i].orientacao = 'U';
+                    balas[i].hitbox.width = larguraBala;
+                    balas[i].hitbox.height = comprimentoBala;
+                    balas[i].hitbox.x = player->hitbox.x + player->hitbox.width/2 - balas[i].hitbox.width/2;
+                    balas[i].hitbox.y = player->hitbox.y - balas[i].hitbox.height;
+                    break;
+                case 'L':
+                    balas[i].orientacao = 'L';
+                    balas[i].hitbox.width = comprimentoBala;
+                    balas[i].hitbox.height = larguraBala;
+                    balas[i].hitbox.x = player->hitbox.x - balas[i].hitbox.width;
+                    balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
+                    break;
+                case 'D':
+                    balas[i].orientacao = 'D';
+                    balas[i].hitbox.width = larguraBala;
+                    balas[i].hitbox.height = comprimentoBala;
+                    balas[i].hitbox.x = player->hitbox.x + player->hitbox.width/2 - balas[i].hitbox.width/2;
+                    balas[i].hitbox.y = player->hitbox.y + balas[i].hitbox.height;
+                    break;
+                case 'R':
+                    balas[i].orientacao = 'R';
+                    balas[i].hitbox.width = comprimentoBala;
+                    balas[i].hitbox.height = larguraBala;
+                    balas[i].hitbox.x = player->hitbox.x + balas[i].hitbox.width;
+                    balas[i].hitbox.y = player->hitbox.y + player->hitbox.height/2 - balas[i].hitbox.height/2;
+                    break;
+                }
+            }
+        }
+
+    }
+
+}
+
+
+// Checa colisao entre uma bala e as paredes, impedindo sua passagem
+bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala bala, int numeroDeObstaculos, char tipoObstaculo)
+{
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = bala.hitbox;
+
+    switch (tipoObstaculo)
+    {
+    case 'P':
+        for (i = 0; i < numeroDeObstaculos; i ++)
+        {
+            if (obstaculos[i].tipo == 'P' && CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+            {
+
+                colisao = true;
+                return colisao;
+
+            }
+        }
+        break;
+    default:
+        break;
+    }
+
+    return colisao;
+
+}
+
+
+// Movimenta a bala ao longo do cenario
+void MovimentaBala (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos)
+{
+    if(ChecaColisaoBalaObstaculos(obstaculos, *bala, numeroDeObstaculos, 'P')
+            || bala->hitbox.y <= ALTURABARRASTATUS + 10
+            || bala->hitbox.y + bala->hitbox.height >= ALTURA + ALTURABARRASTATUS
+            || bala->hitbox.x <= 0
+            || bala->hitbox.x + bala->hitbox.width >= LARGURA)
+    {
+        bala->ataque = false;
+    }
+    else
+    {
+
+        switch (direcao)
+        {
+        case 'U':
+            bala->hitbox.y -= bala->velocidadeBala;
+            break;
+        case 'D':
+            bala->hitbox.y += bala->velocidadeBala;
+            break;
+        case 'L':
+            bala->hitbox.x -= bala->velocidadeBala;
+            break;
+        case 'R':
+            bala->hitbox.x += bala->velocidadeBala;
+            break;
+        default:
+            break;
+        }
+    }
+
+}
+
+//Atualiza status de cada bala no array de balas, afim de checar se a mesma atingiu algum monstro, parede ou saiu do cenario
+void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player *player)
+{
+    int i;
+
+    for (i = 0; i < MAXIMODEBALAS; i++)
+    {
+        if (balas[i].ataque)
+        {
+            ChecaColisaoBalaMonstros(monstros, &balas[i], numeroDeMonstros, player);
+            MovimentaBala(balas[i].orientacao, obstaculos, &balas[i], numeroDeObstaculos);
+        }
+    }
+
+}
+
+
+//Checa se uma bala atingiu algum monstro, aplica o dano e faz a bala desaparecer
+bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeMonstros, struct Player *player)
+{
+
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = bala->hitbox;
+
+    for (i = 0; i < numeroDeMonstros; i ++)
+    {
+        if (monstros[i].vida > 0)
+        {
+            switch (monstros[i].tipo)
+            {
+            case 'M':
+                if (CheckCollisionRecs(hitbox, monstros[i].hitbox) && !monstros[i].stun)
+                {
+                    colisao = true;
+                    monstros[i].vida -= 1;
+                    if (monstros[i].vida == 0)
+                    {
+                        monstros[i].vivo = false;
+                        player->score += monstros[i].score;
+                    }
+                    monstros[i].stun = true;
+                    monstros[i].timerStun = 300;
+                    bala->ataque = false;
+                    return colisao;
+                }
+                break;
+            default:
+                break;
+            }
+        }
+    }
+
+    return colisao;
+}
+
+
+//Desenha o array de balas na tela
+void DesenhaBalas (struct Bala balas[MAXIMODEBALAS])
+{
+    int i;
+
+    for (i = 0; i < MAXIMODEBALAS; i++)
+    {
+        if (balas[i].ataque)
+        {
+            DrawRectangleRec(balas[i].hitbox, DARKGRAY);
+        }
+    }
+}
+
+
+
+--- FILE: ./mapa.c ---
+#include <stdio.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <math.h>
+
+#include "raylib.h"
+#include "variaveis_globais.h"
+#include "mapa.h"
+
+//Le um arquivo mapaxx.txt, preenchendo uma matriz de caracteres e atualizando o nivel
+void LeMapa(struct Jogo jogo, char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ])
+{
+    char nomeDoArquivo[20] = {"mapas/mapa00.txt"};
+    char caractereAtual;
+    int i, j;
+    FILE *arquivoMapa;
+
+
+    if (jogo.nivel < 10)
+    {
+        nomeDoArquivo[10] = '0';
+        nomeDoArquivo[11] = jogo.nivel + '0';
+    }
+    else
+    {
+        nomeDoArquivo[10] = jogo.nivel / 10 + '0';
+        nomeDoArquivo[11] = jogo.nivel % 10 + '0';
+    }
+
+    arquivoMapa = fopen(nomeDoArquivo, "r");
+
+
+    for (i = 0; i < ALTURA/CELULAMATRIZ; i++)
+    {
+        for(j = 0; j < LARGURA/CELULAMATRIZ; j++)
+        {
+            do
+            {
+                caractereAtual = fgetc(arquivoMapa);
+            }
+            while (caractereAtual == '\r' || caractereAtual == '\n');
+            mapa[i][j] = caractereAtual;
+        }
+    }
+
+}
+
+
+//Funcao que dada uma matriz mapa, preenche um array de obstaculos. P para parede, V para vida, E para chicote e B para municao
+void CriaObstaculos (char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int *numeroDeObstaculos)
+{
+    char *p;
+    int posX, posY;
+    *numeroDeObstaculos = 0;
+
+    for(p = &mapa[0][0]; p <= &mapa[(ALTURA/CELULAMATRIZ) - 1][(LARGURA/CELULAMATRIZ) - 1]; p++)
+    {
+        if (*p == 'P')
+        {
+            posX = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            posY = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+            obstaculos[*numeroDeObstaculos].hitbox.x = posX;
+            obstaculos[*numeroDeObstaculos].hitbox.y = posY;
+            obstaculos[*numeroDeObstaculos].hitbox.width = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].hitbox.height = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].tipo = 'P';
+
+            *numeroDeObstaculos += 1;
+
+        }
+        if (*p == 'V')
+        {
+            posX = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            posY = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+            obstaculos[*numeroDeObstaculos].hitbox.x = posX;
+            obstaculos[*numeroDeObstaculos].hitbox.y = posY;
+            obstaculos[*numeroDeObstaculos].hitbox.width = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].hitbox.height = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].tipo = 'V';
+            obstaculos[*numeroDeObstaculos].vidaFPS = 15;
+            obstaculos[*numeroDeObstaculos].vidaContadorFrame = 0;
+            obstaculos[*numeroDeObstaculos].vidaTimerAnimacao = 1/obstaculos[*numeroDeObstaculos].vidaFPS;
+
+
+            *numeroDeObstaculos += 1;
+
+        }
+        if (*p == 'E')
+        {
+            posX = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            posY = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+            obstaculos[*numeroDeObstaculos].hitbox.x = posX;
+            obstaculos[*numeroDeObstaculos].hitbox.y = posY;
+            obstaculos[*numeroDeObstaculos].hitbox.width = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].hitbox.height = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].tipo = 'E';
+
+
+            *numeroDeObstaculos += 1;
+
+        }
+        if (*p == 'B')
+        {
+            posX = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            posY = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+            obstaculos[*numeroDeObstaculos].hitbox.x = posX;
+            obstaculos[*numeroDeObstaculos].hitbox.y = posY;
+            obstaculos[*numeroDeObstaculos].hitbox.width = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].hitbox.height = CELULAMATRIZ;
+            obstaculos[*numeroDeObstaculos].tipo = 'B';
+
+
+            *numeroDeObstaculos += 1;
+
+        }
+    }
+
+}
+
+//Fun��o que cria bolas de feno para serem usadas mais tarde
+void CriaFeno(struct Feno fenos[]) {
+    int i;
+    for(i=0;i<MAXIMODEFENOS;i++) {
+        fenos[i].hitbox.x = -999;
+        fenos[i].hitbox.y = -999;
+        fenos[i].hitbox.width = 50;
+        fenos[i].hitbox.height = 50;
+        fenos[i].angulo = 0;
+        fenos[i].naTela = false;
+        fenos[i].timer = rand()%1500;
+    }
+}
+
+//Fun��o que desenha os fenos
+void DesenhaFeno(struct Feno feno[], Texture2D fenoTexture, int numeroDeFenos) {
+    int i;
+    for(i=0;i<numeroDeFenos;i++) {
+        if(i%2 == 0)
+            DrawTexturePro(fenoTexture, (Rectangle) {50*(i%2),0,50,50}, (Rectangle) {feno[i].hitbox.x,feno[i].hitbox.y,50,50}, (Vector2) {25,25}, feno[i].angulo, WHITE);
+        if(i%2 == 1)
+            DrawTexturePro(fenoTexture, (Rectangle) {50*(i%2),0,50,50}, (Rectangle) {feno[i].hitbox.x,feno[i].hitbox.y,50,50}, (Vector2) {25,25}, -feno[i].angulo, WHITE);
+    }
+}
+
+//Fun��o que atualiza diversas coisas em rela��o � struct feno, como sua posi��o, angulo, timer, etc.
+void AtualizaFeno(struct Feno feno[], int numeroDeFenos) {
+    int i;
+    for(i=0;i<numeroDeFenos;i++) {
+        //Checar se o timer est� abaixo de 0 e se o feno est� fora da tela
+        if(feno[i].timer < 0 && !feno[i].naTela) {
+            //Se sim, coloc�-lo na tela e resetar o timer
+            feno[i].naTela = true;
+            feno[i].hitbox.x = i%2*LARGURA;
+            feno[i].hitbox.y = rand()%(ALTURA-50) + 25;
+            feno[i].timer = rand()%1500;
+        } else {
+            //Se n�o, diminuir o timer
+            feno[i].timer--;
+        }
+
+        //Checar se o feno est� fora da tela
+        if(feno[i].hitbox.x > LARGURA+50 || feno[i].hitbox.x < -50)
+            feno[i].naTela = false;
+
+        //Mover o feno se ele estiver vis�vel
+        if(feno[i].naTela) {
+            if(i%2 == 0) {
+                feno[i].hitbox.x += 7;
+                feno[i].hitbox.y += sin(feno[i].timer/3)*3;
+            }
+            if(i%2 == 1) {
+                feno[i].hitbox.x -= 7;
+                feno[i].hitbox.y -= sin(feno[i].timer/3)*3;
+            }
+        }
+
+        //Rotacionar o feno se ele estiver vis�vel
+        if(feno[i].naTela) {
+            if(feno[i].angulo > 360)
+                feno[i].angulo = 0;
+            feno[i].angulo += 15;
+        }
+    }
+}
+
+//Desenha o mapa de acordo com o array de obstaculos previamente preenchido, tamb�m chama a fun��o AtualizaTimerAnimacaoVida
+void DesenhaMapa(struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, Texture2D paredeTexture, Texture2D vidaTexture, Texture2D chicoteTexture, Texture2D balasTexture)
+{
+    int i;
+
+    for (i = 0; i < numeroDeObstaculos; i++)
+    {
+        switch (obstaculos[i].tipo)
+        {
+        case 'P':
+            DrawTextureRec(paredeTexture, (Rectangle) {50*(i%2),0,50,50}, (Vector2) {obstaculos[i].hitbox.x,obstaculos[i].hitbox.y}, WHITE);
+            break;
+        case 'V':
+            if(obstaculos[i].vidaContadorFrame > 16)
+                obstaculos[i].vidaContadorFrame = 0;
+            DrawTextureRec(vidaTexture, (Rectangle) {50*obstaculos[i].vidaContadorFrame,0,50,50}, (Vector2) {obstaculos[i].hitbox.x,obstaculos[i].hitbox.y}, WHITE);
+            break;
+        case 'E':
+            DrawTextureRec(chicoteTexture, (Rectangle) {0,0,50,50}, (Vector2) {obstaculos[i].hitbox.x,obstaculos[i].hitbox.y}, WHITE);
+            break;
+        case 'B':
+            DrawTextureRec(balasTexture, (Rectangle) {0,0,50,50}, (Vector2) {obstaculos[i].hitbox.x,obstaculos[i].hitbox.y}, WHITE);
+            break;
+        default:
+            break;
+        }
+        AtualizaTimerAnimacaoVida(obstaculos,i);
+    }
+}
+
+//Diminui o timer de anima��o da vida pelo tempo passado entre o ultimo frame e o atual. Se o valor ficar abaixo de 0, reseta para o inverso do fps e aumenta o contador de frames. Basicamente
+//timer representa o tempo que deve passar entre cada frame da anima��o, por isso que quando o tempo passado for maior do que o timer, ele � resetado e aumenta o contador de frames.
+void AtualizaTimerAnimacaoVida(struct Obstaculo obstaculos[], int id)
+{
+    obstaculos[id].vidaTimerAnimacao -= GetFrameTime();
+    if(obstaculos[id].vidaTimerAnimacao < 0)
+    {
+        obstaculos[id].vidaContadorFrame++;
+        obstaculos[id].vidaTimerAnimacao = 1/obstaculos[id].vidaFPS;
+    }
+}
+
+//Desenha o chao a partir de uma textura
+void DesenhaChao(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ],Texture2D textureChao)
+{
+    int i, j;
+    for(i=0; i<ALTURA/CELULAMATRIZ; i++)
+        for(j=0; j<LARGURA/CELULAMATRIZ; j++)
+            DrawTextureV(textureChao,(Vector2)
+        {
+            j*CELULAMATRIZ,(i)*CELULAMATRIZ + ALTURABARRASTATUS
+        },WHITE);
+
+}
+
+
+
+--- FILE: ./ataque_dano.h ---
+#ifndef ATAQUE_DANO_H_INCLUDED
+#define ATAQUE_DANO_H_INCLUDED
+
+#include <stdbool.h>
+#include "variaveis_globais.h"
+#include "estruturas.h"
+
+//Funcoes relacionadas ao ataque com chicote
+
+void AtacaChicote(struct Player player, struct Chicote *chicote);
+
+void DesenhaChicote(struct Chicote chicote, Texture2D chicoteAttackTexture);
+
+bool ChecaColisaoChicoteMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Chicote *chicote, int numeroDeMonstros, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Player *player);
+
+void KnockbackMonstro(struct Chicote chicote, struct Monstro *monstro, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player player);
+
+//Funcao que movimenta o player em resposta ao dano
+
+void KnockbackPlayer(struct Monstro monstro, struct Player *player, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos);
+
+//Funcoes relacionadas ao ataque com pistola/bala
+
+void CriaBalas(struct Bala balas[MAXIMODEBALAS]);
+
+void Atira(struct Player *player, struct Bala balas[MAXIMODEBALAS]);
+
+bool ChecaColisaoBalaObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala bala, int numeroDeObstaculos, char tipoObstaculo);
+
+void MovimentaBala (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeObstaculos);
+
+void AtualizaBalas(struct Bala balas[MAXIMODEBALAS], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeMonstros, struct Player *player);
+
+bool ChecaColisaoBalaMonstros (struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Bala *bala, int numeroDeMonstros, struct Player *player);
+
+void DesenhaBalas (struct Bala balas[MAXIMODEBALAS]);
+
+
+
+
+
+
+
+
+
+
+
+//void Atirar(struct Player player, struct Balas balas, char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], int posX[], int posY[], char *dir);
+
+//void InicializaBalas(int posX[], int posY[], int *vel);
+
+//void AtualizaBalas(struct Balas balas, struct Monstro monstros, int posX[], int posY[], int monstrosPosX[], int monstrosPosY[], char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ]);
+
+
+
+#endif // ATAQUE_DANO_H_INCLUDED
+
+
+--- FILE: ./modo.c ---
+#include <stdio.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+#include <string.h>
+
+
+#include "raylib.h"
+#include "jogador.h"
+#include "monstros.h"
+#include "modo.h"
+#include "menu.h"
+#include "mapa.h"
+#include "variaveis_globais.h"
+#include "ataque_dano.h"
+
+
+
+//Ciclo do modo principal de jogo
+void ModoJogo(struct Jogo *jogo, struct Jogo jogosSalvos[])
+{
+
+    //Criar as estruturas:
+    struct Player player;
+
+    //Preenche o player com valores pre-estabelecidos
+    CriaPlayer(&player, *jogo);
+
+    //Cria e preenche a seta (utilizada no menu de pause)
+    struct Seta seta;
+    CriaSeta(&seta, PAUSE);
+
+    //Cria array de obstaculos:
+    struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)];
+    int numeroDeObstaculos = 0;
+
+    //Cria array de monstros:
+    struct Monstro monstros[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)];
+    int numeroDeMonstros = 0;
+
+    //Cria chicote:
+    struct Chicote chicote;
+
+    //Cria array de balas:
+    struct Bala balas[MAXIMODEBALAS];
+    CriaBalas(balas);
+
+
+
+    //Inicializa��o da seed
+    srand(time(NULL));
+
+    //Cria a matriz contendo as posicoes iniciais do jogo, com P = parede, J = jogador
+    char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ] = {'\0'};
+    LeMapa(*jogo, mapa);
+    struct Feno fenos[MAXIMODEFENOS];
+    CriaFeno(fenos);
+
+
+    //Varre o mapa fornecido e posiciona o jogador inicialmente
+    PosicionaPlayerInicialmente(mapa, &player);
+
+    //Preenche array de obstaculos
+    CriaObstaculos(mapa, obstaculos, &numeroDeObstaculos);
+
+    //Preenche array de monstros
+    CriaMonstros(mapa, monstros, &numeroDeMonstros);
+    int numeroDeMonstrosVivos = numeroDeMonstros;
+
+
+    //Cria��o das texturas
+    Texture2D TexturaPlayer = LoadTexture("textures/player/player.png");
+    Texture2D TexturaMonstro = LoadTexture("textures/monstros/snake.png");
+    Texture2D TexturaChao = LoadTexture("textures/ground.png");
+    Texture2D TexturaVida = LoadTexture("textures/vida.png");
+    Texture2D TexturaArbusto = LoadTexture("textures/arbustos.png");
+    Texture2D TexturaFeno = LoadTexture("textures/feno.png");
+    Texture2D TexturaChicote = LoadTexture("textures/chicote/chicote.png");
+    Texture2D TexturaChicoteAtaque = LoadTexture("textures/chicote/chicote_ataque.png");
+    Texture2D TexturaBalas = LoadTexture("textures/balas.png");
+
+    //Este laco repete enquanto a janela nao for fechada
+    //Utilizamos ele para atualizar o estado do programa / jogo
+    while (!WindowShouldClose() && (jogo->modoDeJogo == JOGO || jogo->modoDeJogo == PAUSE))
+    {
+
+        //Movimento do jogador
+        if (jogo->modoDeJogo != PAUSE && (player.armaAtual != 'C' || (player.armaAtual == 'C' && !IsKeyDown(KEY_J))))
+        {
+            if(DuasTeclas())
+            {
+                MovimentaPlayer(player.orientacao, obstaculos, &player, numeroDeObstaculos);
+            }
+            else
+            {
+                if(IsKeyDown(KEY_W))
+                {
+                    MovimentaPlayer('U', obstaculos, &player, numeroDeObstaculos);
+                }
+                if(IsKeyDown(KEY_S))
+                {
+                    MovimentaPlayer('D', obstaculos, &player, numeroDeObstaculos);
+                }
+                if(IsKeyDown(KEY_A))
+                {
+                    MovimentaPlayer('L', obstaculos, &player, numeroDeObstaculos);
+                }
+                if(IsKeyDown(KEY_D))
+                {
+                    MovimentaPlayer('R', obstaculos, &player, numeroDeObstaculos);
+                }
+
+            }
+        }
+        PlayerParado(&player);
+
+        //Atualiza os contadores de frames
+        AtualizaTimerAnimacaoPlayer(&player);
+        AtualizaTimerAnimacaoMonstro(monstros,numeroDeMonstros);
+
+        //Ataque com chicote
+        if(IsKeyDown(KEY_J))
+        {
+            AtacaChicote(player, &chicote);
+        }
+        else
+        {
+            chicote.ataque = false;
+        }
+
+        if(IsKeyPressed(KEY_K))
+        {
+            Atira(&player, balas);
+        }
+
+        if(IsKeyPressed(KEY_P))
+        {
+            jogo->modoDeJogo = PAUSE;
+        }
+
+
+        //Detec��o de colis�o com vida
+        if(ChecaColisaoPlayerObstaculos(obstaculos, player, numeroDeObstaculos, player.orientacao, 'V'))
+        {
+            player.vidas++;
+        }
+
+        //Deteccao da colisao com chicote, equipando o jogador com a arma
+        if(ChecaColisaoPlayerObstaculos(obstaculos, player, numeroDeObstaculos, player.orientacao, 'E'))
+        {
+            player.armaAtual = 'C';
+        }
+
+        //Deteccao da colisao com municao, fornecendo 5 balas ao jogador
+        if(ChecaColisaoPlayerObstaculos(obstaculos, player, numeroDeObstaculos, player.orientacao, 'B'))
+        {
+            player.municao += 5;
+        }
+
+
+        //Checa colisao e ataque entre o player e os monstros
+        ChecaColisaoPlayerMonstros(monstros, &player, numeroDeMonstros, obstaculos, numeroDeObstaculos);
+
+        ChecaColisaoChicoteMonstros(monstros, &chicote, numeroDeMonstros, obstaculos, numeroDeObstaculos, &player);
+
+        //Define fim do jogo se o player atingir zero vidas
+        if (player.vidas <= 0)
+        {
+            jogo->score = player.score;
+            jogo->modoDeJogo = GAMEOVER;
+        }
+
+        //Define passagem de nivel se todos os inimigos estiverem mortos
+        if (numeroDeMonstrosVivos <= 0)
+        {
+            jogo->score = player.score;
+            jogo->vidasDoPlayer = player.vidas;
+            jogo->nivel = jogo->nivel + 1;
+            jogo->municao = player.municao;
+            jogo->armaAtual = player.armaAtual;
+            jogo->modoDeJogo = TELAENTRENIVEIS;
+        }
+
+
+        if (jogo->modoDeJogo != PAUSE)
+        {
+            //Atualiza posicao e colisao das balas
+            AtualizaBalas(balas, obstaculos, numeroDeObstaculos, monstros, numeroDeMonstros, &player);
+
+            //Atualiza valor da distancia de cada monstro em relacao ao player
+            AtualizaDistanciaMonstroPlayer(monstros, player, numeroDeMonstros);
+
+            //Atualiza timer e status dos monstros, baseado no ciclo espera-movimento
+            AtualizaTimerMonstros(monstros, numeroDeMonstros);
+
+            //Atualiza o status do monstro (movendo, esperando, stun), de acordo com o timer atualizado
+            AtualizaStatusMonstros(monstros, numeroDeMonstros, player);
+
+            //Atualiza timer do player, para fins de stun, uso da pistola
+            AtualizaTimerPlayer (&player);
+
+            //Atualiza a variavel numero de monstros vivos
+            AtualizaNumeroDeMonstrosVivos(monstros, numeroDeMonstros, &numeroDeMonstrosVivos);
+
+            //Executa movimento setado pelo status e timer
+            MovimentoAutomaticoMonstros(monstros, numeroDeMonstros, obstaculos, numeroDeObstaculos);
+
+            //Atualiza o feno
+            AtualizaFeno(fenos,MAXIMODEFENOS);
+
+        }
+
+        //Atualizacoes do modo de pause
+        if(jogo->modoDeJogo == PAUSE)
+        {
+            MovimentaSeta(&seta, PAUSE);
+            if (IsKeyPressed(KEY_ENTER))
+            {
+                switch(seta.opcaoPause)
+                {
+                case MENUPAUSE_VOLTAR:
+                    jogo->modoDeJogo = JOGO;
+                    break;
+                case MENUPAUSE_SALVAR:
+                    SalvaJogo(jogosSalvos, *jogo);
+                    break;
+                case MENUPAUSE_MENUINICIAL:
+                    jogo->modoDeJogo = MENUINICIAL;
+                    break;
+                case MENUPAUSE_SAIR:
+                    jogo->modoDeJogo = FIM;
+                    break;
+                default:
+                    break;
+
+                }
+            }
+
+        }
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+
+        ClearBackground(RAYWHITE); //Limpa a tela e define cor de fundo
+
+        DesenhaBarraStatus(player, *jogo);
+
+        DesenhaChao(mapa,TexturaChao);
+        DesenhaMapa(obstaculos, numeroDeObstaculos, TexturaArbusto, TexturaVida, TexturaChicote, TexturaBalas);
+        DesenhaChicote(chicote,TexturaChicoteAtaque);
+        DesenhaJogador(&player,TexturaPlayer);
+        DesenhaMonstro(monstros, TexturaMonstro, numeroDeMonstros);
+        DesenhaBalas(balas);
+        DesenhaFeno(fenos, TexturaFeno, MAXIMODEFENOS);
+
+        if(jogo->modoDeJogo == PAUSE)
+        {
+            DesenhaMenuPause(jogo, player, &seta);
+
+        }
+
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+}
+
+//Ciclo da tela de apresentacao do jogo
+void ModoTelaInicial(struct Jogo *jogo)
+{
+
+    while (jogo->modoDeJogo == TELAINICIAL && !WindowShouldClose())
+    {
+        if(IsKeyDown(KEY_ENTER))
+        {
+            jogo->modoDeJogo = MENUINICIAL;
+        }
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaTitulo();
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+}
+
+
+//Ciclo do menu inicial, permitindo a selecao das opcoes e atualizacao do modo de jogo
+void ModoMenuInicial(struct Jogo *jogo)
+{
+    struct Seta seta;
+    CriaSeta(&seta, MENUINICIAL);
+
+    while (jogo->modoDeJogo == MENUINICIAL && !WindowShouldClose())
+    {
+        MovimentaSeta(&seta, MENUINICIAL);
+
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            switch(seta.opcao)
+            {
+            case MENUINICIAL_NOVOJOGO:
+                IniciaJogo(jogo);
+                jogo->modoDeJogo = NOVOJOGO;
+                break;
+            case MENUINICIAL_CARREGAR:
+                jogo->modoDeJogo = CARREGAR;
+                break;
+            case MENUINICIAL_RANKING:
+                jogo->modoDeJogo = RANKING;
+                break;
+            case MENUINICIAL_SAIR:
+                jogo->modoDeJogo = FIM;
+                break;
+            default:
+                break;
+
+            }
+        }
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaSeta(seta);
+        DesenhaOpcoesMenuInicial();
+
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+}
+
+
+//Ciclo da tela entre cada nivel. Realiza o salvamento automatico do jogo
+void ModoEntreNiveis(struct Jogo *jogo, struct Jogo jogosSalvos[])
+{
+
+    SalvaJogo(jogosSalvos, *jogo);
+
+
+    while (jogo->modoDeJogo == TELAENTRENIVEIS && !WindowShouldClose())
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            jogo->modoDeJogo = JOGO;
+            break;
+        }
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaTelaEntreNiveis(*jogo);
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+}
+
+
+//Ciclo da tela de selecao de jogos salvos
+void ModoSelecionaJogo(struct Jogo *jogo, int modo, struct Jogo jogosSalvos[])
+{
+    struct Seta seta;
+    CriaSeta(&seta, modo);
+
+    while ((jogo->modoDeJogo == NOVOJOGO || jogo->modoDeJogo == CARREGAR || jogo->modoDeJogo == SALVAR) && !WindowShouldClose())
+    {
+        MovimentaSeta(&seta, modo);
+
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            if(seta.save == SAIR) {
+                    jogo->modoDeJogo = MENUINICIAL;
+
+            }
+            if(jogo->modoDeJogo == NOVOJOGO && !jogosSalvos[seta.save].ocupado)
+            {
+                IniciaJogo(jogo);
+                jogo->saveSlot = seta.save;
+                jogo->ocupado = true;
+                jogo->modoDeJogo = SELECIONANOME;
+
+            }
+
+            if(jogo->modoDeJogo == CARREGAR && jogosSalvos[seta.save].ocupado)
+            {
+                CarregaJogo(jogo, jogosSalvos[seta.save]);
+                jogo->saveSlot = seta.save;
+                jogo->modoDeJogo = TELAENTRENIVEIS;
+
+            }
+
+        }
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaSeta(seta);
+        DesenhaSaves(jogosSalvos);
+
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+
+}
+
+//Ciclo da selecao de nome do jogador
+void ModoSelecionaNome(struct Jogo *jogo)
+{
+    char nomeEscrito[25] = {'\0'};
+    char caractereDigitado;
+    int posicao = 0;
+
+    strncpy(jogo->nome, nomeEscrito, 25);
+
+    while (jogo->modoDeJogo == SELECIONANOME && !WindowShouldClose() && posicao >= 0 && posicao < 25)
+    {
+
+            caractereDigitado = GetCharPressed();
+            if (caractereDigitado >= 32 && caractereDigitado <= 125 && posicao < 19)
+            {
+                jogo->nome[posicao] = caractereDigitado;
+                posicao++;
+            }
+            if (IsKeyPressed(KEY_BACKSPACE) && posicao !=0)
+            {
+                posicao--;
+                jogo->nome[posicao] = '\0';
+            }
+
+            if (IsKeyPressed(KEY_ENTER)) {
+                jogo->modoDeJogo = TELAENTRENIVEIS;
+            }
+
+
+
+
+
+            // Atualiza o que eh mostrado na tela a partir do estado do jogo
+            BeginDrawing(); //Inicia o ambiente de desenho na tela
+            ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+
+            DesenhaNome(*jogo);
+
+            EndDrawing(); //Finaliza o ambiente de desenho na tela
+
+    }
+
+}
+
+
+//Ciclo do game over. Realiza a atualizacao do ranking com o score do jogador
+void ModoGameOver(struct Jogo *jogo, struct Score ranking[])
+{
+    SalvaRanking(ranking, *jogo);
+
+    while (jogo->modoDeJogo == GAMEOVER && !WindowShouldClose())
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            jogo->modoDeJogo = TELAINICIAL;
+            break;
+        }
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaGameOver();
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+}
+
+
+//Ciclo da tela de exibicao do ranking
+void ModoRanking(struct Jogo *jogo, struct Score ranking[])
+{
+
+    while (jogo->modoDeJogo == RANKING && !WindowShouldClose())
+    {
+
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            jogo->modoDeJogo = MENUINICIAL;
+        }
+
+
+        // Atualiza o que eh mostrado na tela a partir do estado do jogo
+        BeginDrawing(); //Inicia o ambiente de desenho na tela
+        ClearBackground(BEIGE); //Limpa a tela e define cor de fundo
+        DesenhaScores(ranking);
+
+
+        EndDrawing(); //Finaliza o ambiente de desenho na tela
+    }
+
+
+}
+
+
+
+
+
+
+--- FILE: ./jogador.c ---
+#include <stdio.h>
+#include <stdbool.h>
+
+#include "raylib.h"
+
+#include "jogador.h"
+#include "variaveis_globais.h"
+#include "monstros.h"
+
+//Funcao que inicializa parametros basicos do player
+void CriaPlayer (struct Player *player, struct Jogo jogo)
+{
+    player->velocidadeMovimento = 5;
+    player->movendo = false;
+    player->PlayerFPS =  5;
+    player->timerAnimacao = 1/player->PlayerFPS;
+    player->contadorFrame = 0;
+    player->orientacao = 'D';
+    player->vidas = jogo.vidasDoPlayer;
+    player->armaAtual = jogo.armaAtual;
+    player->municao = jogo.municao;
+    player->stun = false;
+    player->timerStun = 300;
+    player->timerTiro = 100;
+    player->atirando = false;
+    player->numeroDeBalasNaTela = 0;
+    player->score = jogo.score;
+}
+
+
+//Le a matriz e posiciona o jogador inicialmente
+void PosicionaPlayerInicialmente (char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Player *player)
+{
+
+    char *p;
+
+    player->hitbox.width = 40;
+    player->hitbox.height = 40;
+
+    for(p = &mapa[0][0]; p <= &mapa[(ALTURA/CELULAMATRIZ) - 1][(LARGURA/CELULAMATRIZ) - 1]; p++)
+    {
+        if (*p == 'J')
+        {
+
+            player->hitbox.x = ((p - &mapa[0][0]) % (LARGURA/CELULAMATRIZ))*CELULAMATRIZ;
+            player->hitbox.y = ((p - &mapa[0][0]) / (LARGURA/CELULAMATRIZ))*CELULAMATRIZ + ALTURABARRASTATUS;
+
+        }
+    }
+
+}
+
+//Funcao que desenha o jogador a partir de uma textura, levando em consideracao a direcao do movimento e o status (stun)
+void DesenhaJogador (struct Player *player, Texture2D playerTexture)
+{
+    float posicaoX = player->hitbox.x - (CELULAMATRIZ - player->hitbox.width)/2;
+    float posicaoY = player->hitbox.y - (CELULAMATRIZ - player->hitbox.height)/2;
+
+    Color opacidade = {255, 255, 255, 255};
+
+    if(player->stun)
+    {
+        opacidade = (Color)
+        {
+            255, 255, 255, 150
+        };
+    }
+    else
+    {
+        opacidade = (Color)
+        {
+            255, 255, 255, 255
+        };
+    }
+
+    switch(player->orientacao)
+    {
+    case 'U':
+        if(!player->movendo && (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J))))
+        {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50,0,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        else if (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J)))
+        {
+            if(player->contadorFrame > 3)
+                player->contadorFrame = 0;
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50*player->contadorFrame,0,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        } else if(player->armaAtual == 'C' && IsKeyDown(KEY_J)) {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                0,200,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        break;
+    case 'D':
+        if(!player->movendo && (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J))))
+        {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50,100,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        else if (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J)))
+        {
+            if(player->contadorFrame > 3)
+                player->contadorFrame = 0;
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50*player->contadorFrame,100,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        } else if(player->armaAtual == 'C' && IsKeyDown(KEY_J)) {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                100,200,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        break;
+    case 'L':
+        if(!player->movendo && (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J))))
+        {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50,150,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        else if (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J)))
+        {
+            if(player->contadorFrame > 3)
+                player->contadorFrame = 0;
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50*player->contadorFrame,150,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        } else if(player->armaAtual == 'C' && IsKeyDown(KEY_J)) {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                150,200,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        break;
+    case 'R':
+        if(!player->movendo && (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J))))
+        {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50,50,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        else if (player->armaAtual != 'C' || (player->armaAtual == 'C' && !IsKeyDown(KEY_J)))
+        {
+            if(player->contadorFrame > 3)
+                player->contadorFrame = 0;
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50*player->contadorFrame,50,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        } else if(player->armaAtual == 'C' && IsKeyDown(KEY_J)) {
+            DrawTextureRec(playerTexture, (Rectangle)
+            {
+                50,200,50,50
+            }, (Vector2)
+            {
+                posicaoX, posicaoY
+            }, opacidade);
+        }
+        break;
+    }
+}
+
+//Checa colisao entre a hitbox do player e dos obstaculos
+bool ChecaColisaoPlayerObstaculos (struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player player, int numeroDeObstaculos, char direcao, char tipoObstaculo)
+{
+    int i;
+    bool colisao = false;
+    Rectangle hitbox = player.hitbox;
+
+    switch (tipoObstaculo)
+    {
+    case 'P':
+        for (i = 0; i < numeroDeObstaculos; i ++)
+        {
+            if (obstaculos[i].tipo == 'P')
+            {
+                switch (direcao)
+                {
+                case 'U':
+                    hitbox.y -= 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.y += 1;
+                    break;
+                case 'L':
+                    hitbox.x -= 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.x += 1;
+                    break;
+                case 'R':
+                    hitbox.x += 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.x -= 1;
+                    break;
+                case 'D':
+                    hitbox.y += 1;
+                    if (CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+                    {
+                        colisao = true;
+                        return colisao;
+                    }
+                    hitbox.y -= 1;
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
+        break;
+    case 'V':
+        for (i = 0; i < numeroDeObstaculos; i++)
+        {
+            if (obstaculos[i].tipo == 'V' && CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+            {
+                colisao = true;
+                obstaculos[i].tipo = 'Z';
+                return colisao;
+            }
+
+        }
+        break;
+    case 'E':
+        for (i = 0; i < numeroDeObstaculos; i++)
+        {
+            if (obstaculos[i].tipo == 'E' && CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+            {
+                colisao = true;
+                obstaculos[i].tipo = 'Z';
+                return colisao;
+            }
+
+        }
+        break;
+    case 'B':
+        for (i = 0; i < numeroDeObstaculos; i++)
+        {
+            if (obstaculos[i].tipo == 'B' && CheckCollisionRecs(hitbox, obstaculos[i].hitbox))
+            {
+                colisao = true;
+                obstaculos[i].tipo = 'Z';
+                return colisao;
+            }
+
+        }
+        break;
+    default:
+        break;
+    }
+
+    return colisao;
+
+}
+
+//Detecta se o player n�o est� se movendo.
+void PlayerParado(struct Player *player)
+{
+    if(!IsKeyDown(KEY_W) && !IsKeyDown(KEY_A) && !IsKeyDown(KEY_S) && !IsKeyDown(KEY_D))
+        player->movendo = false;
+}
+
+//Diminui o timer de anima��o do player pelo tempo passado entre o ultimo frame e o atual. Se o valor ficar abaixo de 0, reseta para o inverso do fps e aumenta o contador de frames. Basicamente
+//timer representa o tempo que deve passar entre cada frame da anima��o, por isso que quando o tempo passado for maior do que o timer, ele � resetado e aumenta o contador de frames.
+void AtualizaTimerAnimacaoPlayer(struct Player *player)
+{
+    player->timerAnimacao -= GetFrameTime();
+    if(player->timerAnimacao < 0)
+    {
+        player->contadorFrame++;
+        player->timerAnimacao = 1/player->PlayerFPS;
+    }
+}
+
+//Fun��o que retorna true caso duas teclas n�o opositoras estejam sendo pressionadas ao mesmo tempo, e false caso contr�rio.
+bool DuasTeclas()
+{
+    bool duasTeclas = false;
+    if(IsKeyDown(KEY_W) && IsKeyDown(KEY_A))
+        duasTeclas = true;
+    if(IsKeyDown(KEY_W) && IsKeyDown(KEY_D))
+        duasTeclas = true;
+    if(IsKeyDown(KEY_S) && IsKeyDown(KEY_A))
+        duasTeclas = true;
+    if(IsKeyDown(KEY_S) && IsKeyDown(KEY_D))
+        duasTeclas = true;
+    return duasTeclas;
+}
+
+//Funcao que recebe uma direcao (U, D, L, R) e movimenta o player, levando em conta colisao com objetos.
+void MovimentaPlayer (char direcao, struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], struct Player *player, int numeroDeObstaculos)
+{
+    switch (direcao)
+    {
+    case 'U':
+        if (!ChecaColisaoPlayerObstaculos(obstaculos, *player, numeroDeObstaculos, 'U', 'P') && player->hitbox.y > ALTURABARRASTATUS)
+        {
+            player->hitbox.y -= player->velocidadeMovimento;
+            player->orientacao = 'U';
+            player->movendo = true;
+        }
+        break;
+    case 'D':
+        if (!ChecaColisaoPlayerObstaculos(obstaculos, *player, numeroDeObstaculos, 'D', 'P') && player->hitbox.y + player->hitbox.height < ALTURA + ALTURABARRASTATUS)
+        {
+            player->hitbox.y += player->velocidadeMovimento;
+            player->orientacao = 'D';
+            player->movendo = true;
+
+        }
+        break;
+    case 'L':
+        if (!ChecaColisaoPlayerObstaculos(obstaculos, *player, numeroDeObstaculos, 'L', 'P') && player->hitbox.x > 0)
+        {
+            player->hitbox.x -= player->velocidadeMovimento;
+            player->orientacao = 'L';
+            player->movendo = true;
+
+        }
+        break;
+    case 'R':
+        if (!ChecaColisaoPlayerObstaculos(obstaculos, *player, numeroDeObstaculos, 'R', 'P') && player->hitbox.x + player->hitbox.width < LARGURA)
+        {
+            player->hitbox.x += player->velocidadeMovimento;
+            player->orientacao = 'R';
+            player->movendo = true;
+
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+//Atualiza os dois timers relacionados ao player, o timer que impede tiros repetidos e o timer que impede o player de tomar dano repetidamente (stun)
+void AtualizaTimerPlayer (struct Player *player)
+{
+
+    if (player->stun)
+    {
+        player->timerStun -= 5;
+    }
+
+    if (player->timerStun <= 0)
+    {
+        player->timerStun = 300;
+        player->stun = false;
+
+    }
+
+    if (player->atirando)
+    {
+        player->timerTiro -= 7;
+    }
+
+    if (player->timerTiro <= 0)
+    {
+        player->timerTiro = 100;
+        player->atirando = false;
+
+    }
+
+}
+
+
+
+
+
+
+--- FILE: ./build.sh ---
+#!/bin/bash
+
+# Build script for Zinf game
+# Compiles all C source files with raylib
+
+echo "Compiling Zinf..."
+
+gcc -Wall -g -o bin/Debug/Zinf *.c -I. -L/usr/local/lib -lraylib -lGL -lm -lpthread -ldl -lX11
+
+if [ $? -eq 0 ]; then
+    echo "Build successful! Executable: bin/Debug/Zinf"
+else
+    echo "Build failed!"
+    exit 1
+fi
+
+--- FILE: ./aggregate.sh ---
+#!/bin/bash
+
+OUTPUT_FILE="project_context.txt"
+> "$OUTPUT_FILE"
+
+# List of extensions we definitely want to KEEP
+ALLOWED_EXTENSIONS="py|js|ts|c|cpp|h|java|go|rs|php|html|css|sh|md|txt|json|yaml|yml"
+
+find . -type d \( -name ".git" -o -name "node_modules" -o -name "dist" -o -name "bin" \) -prune -o -type f | while read -r file; do
+    
+    # Skip by explicit extension (e.g., .exe, .o, .so)
+    if [[ "$file" =~ \.(exe|o|so|dll|bin|pyc)$ ]]; then
+        continue
+    fi
+
+    # Skip if it's a binary file (images, compiled code, etc)
+    if [[ $(file -bi "$file") == *"charset=binary"* ]]; then
+        continue
+    fi
+
+    # Only include if it matches our allowed source code extensions
+    if [[ "$file" =~ \.($ALLOWED_EXTENSIONS)$ ]]; then
+        echo "--- FILE: $file ---" >> "$OUTPUT_FILE"
+        cat "$file" >> "$OUTPUT_FILE"
+        echo -e "\n" >> "$OUTPUT_FILE"
+    fi
+done
+
+echo "Context file generated: $OUTPUT_FILE"
+
+--- FILE: ./mapas/mapa09.txt ---
+                   J    
+                        
+  PPPPPPPPPPPPPPPPP   P 
+   PV P         M P   P 
+   P  P PPPPPPPP  P   P 
+   PM P  P M   P  P   P 
+      P     P  P  P   P 
+  PPPPPPPP  P  P MP   P 
+  PV  M     P  P  P   P 
+  PPPPPPPP        P   P 
+      P     PPPPPPP   P 
+  PPPPP  PPPP         P 
+  P   P          M    P 
+  P   PPPPPPPPPPPPPPPPP 
+  P                     
+  P                     
+
+--- FILE: ./mapas/mapa11.txt ---
+                        
+                        
+            J           
+                        
+                        
+                        
+                        
+    PPPPPP  P  P     P  
+    P       P  PP   PP  
+    PPPPPP  P  P P P P  
+    P       P  P  P  P  
+    P       P  P     P  
+    P       P  P     P  
+                        
+                M       
+                        
+
+--- FILE: ./mapas/mapa06.txt ---
+                        
+   M     M     M    M   
+                        
+PPPP  PPP  PPP  PPP  PPP
+                        
+                        
+ P                      
+                        
+                      P 
+           J            
+                        
+       P                
+   B               B    
+         B     B        
+                        
+                        
+
+--- FILE: ./mapas/mapa02.txt ---
+                        
+          P     M       
+                        
+  P            P    M   
+               P        
+               PPPPPPPPP
+       P                
+                        
+                        
+                 M      
+    J     P             
+                        
+                       P
+           B            
+                        
+                        
+
+--- FILE: ./mapas/mapa01.txt ---
+                        
+ M                      
+       P                
+                        
+              P         
+                        
+           J        P   
+  P                     
+                        
+                        
+                        
+                PPPPP   
+        P       P E P   
+                P   P   
+                        
+                        
+
+--- FILE: ./mapas/mapa07.txt ---
+           V            
+                        
+    PPPPPPPPPPPPPPP     
+ M  P             P  M  
+    P       P     P     
+    P             P     
+    P     J       P     
+ M  P             P  M  
+    P P           P     
+    P             P     
+    P         P   P     
+ M  P             P  M  
+    PPPPPP   PPPPPP     
+                        
+   B              B     
+                        
+
+--- FILE: ./mapas/mapa05.txt ---
+                        
+   M               P    
+PPPPPPPPPPPPPPPP        
+                        
+                 M    P 
+                        
+   PPPPPPPPPPPPPPPPPPPPP
+             P          
+   M                    
+                        
+PPPPPPPPPPPPPPPP        
+                        
+     P                P 
+               J        
+         P              
+                        
+
+--- FILE: ./mapas/mapa10.txt ---
+                        
+         B B B          
+          B B           
+                        
+        P  V  P         
+        P     P         
+        P     P         
+        P MMM P         
+        P M M P         
+        PM J MP         
+        P     P         
+        PPPPPPP         
+                        
+                        
+                        
+                        
+
+--- FILE: ./mapas/mapa03.txt ---
+                    P   
+ V   P     M        P   
+     P              P   
+     P   PPPPPPP    P   
+ M   P   P     P    P   
+     P   P     P M  P   
+         P     P    P   
+         P     P    P   
+PPPPPPPPPP     P    P   
+                        
+                    P   
+                        
+     P   J              
+                P       
+                        
+                        
+
+--- FILE: ./mapas/mapa08.txt ---
+                        
+ M  P             P  M  
+  B P             P     
+  PPP             PPP   
+                        
+                        
+  PPP             PPP   
+    P      J      P     
+  M P             P  M  
+  B P             PV    
+  PPP             PPP   
+                        
+  PPP             PPP   
+    P             P     
+ M                   M  
+                        
+
+--- FILE: ./mapas/mapa04.txt ---
+                        
+           V            
+                        
+   M              M     
+                        
+                        
+PPPPPP            PPPPPP
+     P  M     M   P     
+     P            P     
+     PPPPPP  PPPPPP     
+ P        P  P          
+          P  P       P  
+          P  P          
+                        
+    P      J         B  
+                        
+
+--- FILE: ./.devcontainer/reinstall-cmake.sh ---
+#!/usr/bin/env bash
+#-------------------------------------------------------------------------------------------------------------
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License. See https://go.microsoft.com/fwlink/?linkid=2090316 for license information.
+#-------------------------------------------------------------------------------------------------------------
+#
+set -e
+
+CMAKE_VERSION=${1:-"none"}
+
+if [ "${CMAKE_VERSION}" = "none" ]; then
+    echo "No CMake version specified, skipping CMake reinstallation"
+    exit 0
+fi
+
+# Cleanup temporary directory and associated files when exiting the script.
+cleanup() {
+    EXIT_CODE=$?
+    set +e
+    if [[ -n "${TMP_DIR}" ]]; then
+        echo "Executing cleanup of tmp files"
+        rm -Rf "${TMP_DIR}"
+    fi
+    exit $EXIT_CODE
+}
+trap cleanup EXIT
+
+
+echo "Installing CMake..."
+apt-get -y purge --auto-remove cmake
+mkdir -p /opt/cmake
+
+architecture=$(dpkg --print-architecture)
+case "${architecture}" in
+    arm64)
+        ARCH=aarch64 ;;
+    amd64)
+        ARCH=x86_64 ;;
+    *)
+        echo "Unsupported architecture ${architecture}."
+        exit 1
+        ;;
+esac
+
+CMAKE_BINARY_NAME="cmake-${CMAKE_VERSION}-linux-${ARCH}.sh"
+CMAKE_CHECKSUM_NAME="cmake-${CMAKE_VERSION}-SHA-256.txt"
+TMP_DIR=$(mktemp -d -t cmake-XXXXXXXXXX)
+
+echo "${TMP_DIR}"
+cd "${TMP_DIR}"
+
+curl -sSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/${CMAKE_BINARY_NAME}" -O
+curl -sSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/${CMAKE_CHECKSUM_NAME}" -O
+
+sha256sum -c --ignore-missing "${CMAKE_CHECKSUM_NAME}"
+sh "${TMP_DIR}/${CMAKE_BINARY_NAME}" --prefix=/opt/cmake --skip-license
+
+ln -s /opt/cmake/bin/ccmake /usr/local/bin/ccmake
+ln -s /opt/cmake/bin/cmake /usr/local/bin/cmake
+ln -s /opt/cmake/bin/cmake-gui /usr/local/bin/cmake-gui
+ln -s /opt/cmake/bin/cpack /usr/local/bin/cpack
+ln -s /opt/cmake/bin/ctest /usr/local/bin/ctest
+
+
+--- FILE: ./.devcontainer/devcontainer.json ---
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/cpp
+{
+	"name": "C++",
+	"build": {
+		"dockerfile": "Dockerfile"
+	}
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	// "features": {},
+
+	// Use 'forwardPorts' to make a list of ports inside the container available locally.
+	// "forwardPorts": [],
+
+	// Use 'postCreateCommand' to run commands after the container is created.
+	// "postCreateCommand": "gcc -v",
+
+	// Configure tool-specific properties.
+	// "customizations": {},
+
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	// "remoteUser": "root"
+}
+
+
+--- FILE: ./README.md ---
+# Zinf
+
+
+
+Autoria:
+
+\- Luis Henrique Macedo Jr: Código e manutenção do repositório
+
+\- Gabriel da Luz de Souza: Arte e conceito
+
+
+
+
+
+O jogo pode ser compilado através do editor CodeBlocks.
+
+Uma versão compilada e executável encontra-se em "Zinf - executavel.7z"
+
+
+
+1 - Como jogar
+
+A partir do menu inicial, inicie um novo jogo em um slot não preenchido.
+
+Insira o nome do jogador e pressione Enter. O personagem principal
+
+possui os seguintes comandos:
+
+W - cima
+
+A - esquerda
+
+S - baixo
+
+D - direita
+
+J - golpe com chicote (se disponível)
+
+K - atira com arma (se houver munição)
+
+P - pausa a tela e abre o menu de pause
+
+Cada fase termina quando o jogador derrotar todos os inimigos da tela.
+
+Cada inimigo gera uma pontuação, com um valor entre 1-100. O jogador
+
+pode usar o chicote ou a pistola para eliminar os inimigos. Caso perca
+
+todas as vidas, o jogo acaba e retorna à tela inicial, com o score sendo
+
+salvo em um ranking.
+
+O salvamento ocorre de forma automática na passagem de cada nível,
+
+porém, caso queira, o jogador pode salvar manualmente no menu
+
+pause. Um jogo salvo pode ser carregado através da opção carregar
+
+jogo no menu inicial.
+
+
+
+2 - Funcionalidades implementadas
+
+Movimento automático de monstros:
+
+\- Cada monstro move-se aleatoriamente em uma de quatro
+
+direções. Caso o jogador esteja no raio de visão do monstro, o
+
+monstro persegue o jogador.
+
+Knockback durante dano:
+
+\- Ao receberem dano, tanto o jogador quanto os monstros sofrem
+
+um recuo relacionado ao dano, com exceção do dano com projétil,
+
+onde não há knockback
+
+Pistola como arma:
+
+\- O jogador pode coletar munições, que podem ser utilizadas ao
+
+apertar K.
+
+Animações:
+
+\- Foi implementado um ciclo de animação para o jogador, os
+
+monstros, itens e cenário
+
+Stun:
+
+\- Ao receber dano, tanto o jogador quanto os monstros ficam
+
+imunes a novos danos por um período de tempo.
+
+Hitbox:
+
+\- Cada estrutura possui uma hitbox. Uma hitbox é um Rectangle,
+
+que, através da função CheckCollisionRec, permite identificar
+
+quando quaisquer duas hitbox estão em contato. A hitbox do
+
+player e dos monstros é ligeiramente menor que seus sprites, de
+
+forma a balancear o gameplay.
+
+Salvamento e carregamento de jogo:
+
+\- O jogo é salvo durante a passagem de cada nível e de forma
+
+manual através do menu de pause. O jogo pode ser carregado
+
+através do menu de carregamento de jogo.
+
+Ranking:
+
+\- O ranking é atualizado sempre que o jogador morre, e pode ser
+
+acessado através do menu inicial.
+
+Menu pause:
+
+\- O jogo pode ser pausado a qualquer momento utilizando a tecla P.
+
+O menu permite o retorno ao menu inicial, salvamento de jogo,
+
+retorno ao jogo e encerramento da aplicação.
+
+
+
+4 - Estrutura do código
+
+O código foi separado em diferentes arquivos .c e .h, de forma a
+
+organizar a construção do aplicativo. Em linhas gerais, a lógica do
+
+aplicativo se dá da seguinte forma nas duas principais funções:
+
+Função main:
+
+\- Uma estrutura Jogo guarda informações que serão reutilizadas por
+
+todas as subfunções para declarar o modo do jogo e dados do
+
+jogador. A função main inicializa uma estrutura Jogo.
+
+\- Um array de estruturas Jogo é criado e, então, preenchido com um
+
+array de Jogos contidos em um arquivo .bin (caso não exista, será
+
+criado). Estes representam os jogos salvos e poderão ser
+
+carregados pelo menu.
+
+\- Um array de estruturas Score é criado e preenchido com os scores
+
+armazenados em um arquivo binário.
+
+\- A função main checa continuamente o atributo modo de jogo da
+
+variável Jogo. Esse atributo é definido por uma enumeração,
+
+contendo os seguintes modos de jogo, cujos ciclos estão
+
+declarados em suas respectivas funções, no arquivo modo.c:
+
+\- Tela Inicial
+
+\- Menu Inicial
+
+\- Seleção de Jogo
+
+\- Seleção de Nome
+
+\- Ranking
+
+\- Tela Entre Níveis
+
+\- Game Over
+
+\- Jogo
+
+\- Caso haja mudança na variável, um novo modo de jogo é
+
+acionado.
+
+Função modoJogo:
+
+\- São inicializadas as estruturas Jogador, um array de Monstros, um
+
+array de Obstáculos, um array de Balas e uma matriz de
+
+caracteres representando o mapa, além das estruturas Chicote e
+
+Seta (para o menu de pause).
+
+\- É realizada a leitura do arquivo de mapa em formato de txt, que
+
+preenche a matriz de caracteres.
+
+\- O jogador, o array de monstros e o array de obstáculos são
+
+atualizados conforme a matriz de caracteres do mapa.
+
+\- As texturas são carregadas.
+
+\- O ciclo de leitura contínua se inicia e se mantém enquanto o modo
+
+de jogo estiver definido como Jogo.
+
+\- O movimento do player é lido, e permitido somente quando não há
+
+colisão.
+
+\- É checada a colisão com itens, modificando a estrutura jogador
+
+conforme for condizente.
+
+\- As detecções de ataque, tanto do jogador quanto dos monstros
+
+ocorrem, gerando os respectivos danos, aplicando-se o knockback
+
+e iniciando o timer de stun.
+
+\- O ciclo de movimentação de monstros ocorre, alternando-se entre
+
+o status de movimento e espera, que utiliza um timer para ocorrer.
+
+\- Caso haja pause, o ciclo se interrompe e um menu inicial é aberto,
+
+possibilitando o salvamento de jogo, retorno ao menu inicial e
+
+saída do jogo.
+
+\- Caso o jogador perca todas as vidas, o modo de jogo é alterado
+
+para fim de jogo. O score então é salvo no arquivo binário de
+
+ranking e o jogador é redirecionado à tela inicial.
+
+\- Caso todos os inimigos morram, o modo de jogo é alterado para a
+
+tela entre níveis, onde ocorre o salvamento automático da
+
+estrutura jogo na sua respectiva posição do array de jogos do
+
+arquivo de salvamento binário. O modo de jogo então é alterado
+
+novamente para jogo e o próximo nível é carregado.
+
+\- O jogo é capaz de ler até 99 mapas. Em nossa implementação,
+
+foram desenhados 11 mapas, sem um fim de jogo. Caso o jogador
+
+atinja o último nível, o jogo continuará procurando por novos
+
+mapas.
+
+
+
+5 - Ferramentas:
+
+A plataforma Github foi utilizada extensivamente para a realização do
+
+projeto.
+
+A biblioteca Raylib e a IDE CodeBlocks foram utilizadas como
+
+ferramentas de desenvolvimento.
+
+
+
+--- FILE: ./estruturas.h ---
+#ifndef ESTRUTURAS_H_INCLUDED
+#define ESTRUTURAS_H_INCLUDED
+
+#include "raylib.h"
+
+//Contem as estruturas e enumeracoes utilizadas ao longo do programa
+
+
+//Enumeracoes do modo de jogo
+enum Modo {
+    TELAINICIAL,
+    MENUINICIAL,
+    JOGO,
+    PAUSE,
+    NOVOJOGO,
+    CARREGAR,
+    SALVAR,
+    RANKING,
+    GAMEOVER,
+    TELAENTRENIVEIS,
+    SELECIONANOME,
+    FIM
+};
+
+//Enumeracoes das opcoes do menu inicial
+enum OpcoesMenuInicial {
+    MENUINICIAL_NOVOJOGO,
+    MENUINICIAL_CARREGAR,
+    MENUINICIAL_RANKING,
+    MENUINICIAL_SAIR
+};
+
+
+//Enumeracoes do menu de pause
+enum OpcoesMenuPause {
+    MENUPAUSE_VOLTAR,
+    MENUPAUSE_SALVAR,
+    MENUPAUSE_MENUINICIAL,
+    MENUPAUSE_SAIR
+};
+
+
+//Enumeracoes dos jogos salvos
+enum Saves {
+    SAVE1,
+    SAVE2,
+    SAVE3,
+    SAVE4,
+    SAVE5,
+    SAIR
+};
+
+//Estrutura monstro. Contem os dados pertinentes a cada monstro
+struct Monstro
+{
+    Rectangle hitbox;
+    int vida, id, forca, score;
+    float velocidadeMovimento, raioVisao, timerMovimento, distanciaPlayer, timerStun;
+    char tipo; // 'M' = monstro, 'Z' = vazio
+    char orientacao; // 'U' = cima, 'D' = baixo, 'L' = esquerda, 'R' = direita
+    char status; //'E' = esperando, 'M' = Movimentando
+    bool stun, vivo;
+    float timerAnimacao, MonsterFPS;
+    int contadorFrame;
+};
+
+//Estrutura Player. Contem os dados pertinentes ao jogador
+
+struct Player
+{
+    Rectangle hitbox;
+    int velocidadeMovimento, vidas, municao, timerStun, numeroDeBalasNaTela, timerTiro;
+    char orientacao, armaAtual;
+    bool stun, atirando, movendo;
+    int score;
+    float timerAnimacao, PlayerFPS;
+    int contadorFrame;
+
+};
+
+//Estrutura relativa a cada projetil
+struct Bala {
+    Rectangle hitbox;
+    int velocidadeBala;
+    char orientacao;
+    bool ataque;
+};
+
+//Estrutura que qualifica um objeto
+struct Obstaculo {
+    Rectangle hitbox;
+    char tipo; //P = Parede, B = Municao, C = Chicote, V = vida
+    int vidaContadorFrame;
+    float vidaTimerAnimacao, vidaFPS;
+};
+
+//Estrutura com os dados do chicote
+struct Chicote {
+    Rectangle hitbox;
+    bool ataque;
+    char orientacao;
+};
+
+//Estrutura com os dados principais do jogo. Essa estrutura sera posicionada em um array de jogos no momento do salvamento
+struct Jogo {
+    int nivel, numeroDeMonstrosVivos, vidasDoPlayer, score, municao;
+    char armaAtual;
+    bool ocupado;
+    char nome[TAMANHOTEXTO];
+    enum Modo modoDeJogo;
+    enum Saves saveSlot;
+};
+
+//Estrutura relativa ao seletor nos menus
+struct Seta {
+    Rectangle posicao;
+    enum OpcoesMenuInicial opcao;
+    enum OpcoesMenuPause opcaoPause;
+    enum Saves save;
+};
+
+//Estrutura que contem uma pontuacao. Essa estrutura sera posicionada em um array de Scores no momento de atualizacao do ranking
+struct Score {
+    char nome[TAMANHOTEXTO];
+    int score, nivel;
+    bool ocupado;
+};
+
+//Estrutura referente � bola de feno que passa pela tela periodicamente
+struct Feno {
+    Rectangle hitbox;
+    float angulo;
+    bool naTela;
+    int timer;
+};
+
+
+
+#endif // ESTRUTURAS_H_INCLUDED
+
+
+--- FILE: ./mapa.h ---
+#ifndef MAPA_H_INCLUDED
+#define MAPA_H_INCLUDED
+
+#include "variaveis_globais.h"
+#include "estruturas.h"
+#include "raylib.h"
+
+//Funcoes relacionadas a leitura e desenho de mapa
+
+void LeMapa(struct Jogo jogo, char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ]);
+
+void CriaObstaculos (char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int *numeroDeObstaculos);
+
+void CriaFeno(struct Feno fenos[]);
+
+void DesenhaFeno(struct Feno feno[], Texture2D fenoTexture, int numeroDeFenos);
+
+void AtualizaFeno(struct Feno feno[], int numeroDeFenos);
+
+void DesenhaMapa(struct Obstaculo obstaculos[(ALTURA/CELULAMATRIZ)*(LARGURA/CELULAMATRIZ)], int numeroDeObstaculos, Texture2D paredeTexture, Texture2D vidaTexture, Texture2D chicoteTexture, Texture2D balasTexture);
+
+void AtualizaTimerAnimacaoVida(struct Obstaculo obstaculos[], int id);
+
+void DesenhaChao(char mapa[ALTURA/CELULAMATRIZ][LARGURA/CELULAMATRIZ], Texture2D textureChao);
+
+#endif // MAPA_H_INCLUDED
+
+

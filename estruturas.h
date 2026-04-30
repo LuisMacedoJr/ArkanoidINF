@@ -50,6 +50,13 @@ enum Saves {
     SAIR
 };
 
+struct Ball {
+    Vector2 position;
+    Vector2 speed;
+    float radius;
+    bool active;
+};
+
 //Estrutura monstro. Contem os dados pertinentes a cada monstro
 struct Monstro
 {
@@ -81,7 +88,7 @@ struct Player
 //Estrutura relativa a cada projetil
 struct Bala {
     Rectangle hitbox;
-    int velocidadeBala;
+    Vector2 velocidadeBala;
     char orientacao;
     bool ataque;
 };
@@ -126,7 +133,7 @@ struct Score {
     bool ocupado;
 };
 
-//Estrutura referente à bola de feno que passa pela tela periodicamente
+//Estrutura referente ï¿½ bola de feno que passa pela tela periodicamente
 struct Feno {
     Rectangle hitbox;
     float angulo;
